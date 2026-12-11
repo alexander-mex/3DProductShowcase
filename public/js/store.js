@@ -105,6 +105,7 @@ function baseDefaultConfig() {
     imagePositions: {},
     blockPositions: {},
     partPositions: {},
+    partNames: {},
     hiddenElements: {},
 
     features: cloneDeep(PRODUCT_CONFIG.features),
@@ -385,6 +386,8 @@ export function loadSiteConfigSync() {
     merged.imagePositions = sanitizePosMap(parsed.imagePositions);
     merged.blockPositions = sanitizePosMap(parsed.blockPositions);
     merged.partPositions = sanitizePosMap(parsed.partPositions);
+    merged.partNames =
+      parsed.partNames && typeof parsed.partNames === 'object' ? parsed.partNames : {};
     merged.hiddenElements =
       parsed.hiddenElements && typeof parsed.hiddenElements === 'object'
         ? parsed.hiddenElements

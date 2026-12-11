@@ -2003,8 +2003,33 @@ export class AdminBuilderController {
     this.renderPartsEditor(host);
   }
 
+  getFeaturePartMeta() {
+    const hotspots = this.config.hotspots || [];
+    return (this.config.features || []).flatMap((feat, idx) => {
+      const featureNo = idx + 1;
+      const parts = [
+        ['card', 'Card'],
+        ['top', 'Top Row'],
+        ['index', 'Category'],
+        ['metric', 'Metric'],
+        ['title', 'Title'],
+        ['body', 'Description'],
+      ];
+      if (feat.imageUrl) parts.push(['media', 'Image']);
+      if (hotspots.some((h) => h.id === feat.hotspotId)) parts.push(['actions', 'Actions']);
+      return parts.map(([suffix, label]) => ({
+        key: `default:feature-${idx}-${suffix}`,
+        label: `Feature ${featureNo}: ${label}`,
+      }));
+    });
+  }
+
   renderPartsEditor(host) {
-    const partMeta = [
+    const staticPartMeta = [
+      { key: 'default:header-link-tour', label: 'Header Link: 3D Tour' },
+      { key: 'default:header-link-features', label: 'Header Link: Features' },
+      { key: 'default:header-link-order', label: 'Header Link: Order' },
+      { key: 'default:header-link-contacts', label: 'Header Link: Contacts' },
       { key: 'default:summary-head', label: 'Order Summary: Heading' },
       { key: 'default:summary-titles', label: 'Order Summary: Titles' },
       { key: 'default:summary-sku', label: 'Order Summary: SKU' },
@@ -2035,6 +2060,7 @@ export class AdminBuilderController {
       { key: 'default:footer-legal-shipping', label: 'Footer Legal: Shipping' },
       { key: 'default:footer-legal-privacy', label: 'Footer Legal: Privacy' },
     ];
+    const partMeta = [...staticPartMeta, ...this.getFeaturePartMeta()];
 
     const partPos = this.config.partPositions || {};
     const hiddenMap = this.config.hiddenElements || {};
@@ -2046,13 +2072,23 @@ export class AdminBuilderController {
       card.className = 'admin-item-card';
       card.innerHTML = `
         <div class="admin-item-head">
-          <span class="admin-item-title">${escapeHtml(label)}</span>
+          <span class="admin-item-title">${escapeHtml(this.config.partNames?.[key] || label)}</span>
           <div style="display:flex;gap:6px;">
             <button type="button" class="admin-chip-btn" data-toggle-hide-part>${isHidden ? 'Restore' : 'Hide'}</button>
             ${hasPos ? '<button type="button" class="admin-chip-btn" data-reset-part>Reset</button>' : ''}
           </div>
         </div>
+        <div class="admin-field">
+          <label class="admin-label">Editor name</label>
+          <input type="text" class="admin-input" data-part-name value="${escapeHtml(this.config.partNames?.[key] || '')}" placeholder="${escapeHtml(label)}" />
+        </div>
       `;
+
+      card.querySelector('[data-part-name]')?.addEventListener('input', (e) => {
+        if (!this.config.partNames) this.config.partNames = {};
+        this.config.partNames[key] = e.target.value.trim();
+        this.persistAndSync();
+      });
 
       card.querySelector('[data-toggle-hide-part]')?.addEventListener('click', () => {
         if (!this.config.hiddenElements) this.config.hiddenElements = {};

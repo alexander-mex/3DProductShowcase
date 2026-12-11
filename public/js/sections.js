@@ -36,8 +36,6 @@ const RESIZE_DIRECTIONS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const CMS_KEYED_SELECTOR =
   '[data-cms-btn-key], [data-cms-text-key], [data-cms-img-key], [data-cms-part-key], [data-cms-block-key]';
 const DRAGGABLE_SELECTOR = `${CMS_KEYED_SELECTOR}, .custom-cta-btn, .custom-text-block, .custom-image-block`;
-const FRAME_OBSTACLE_SELECTOR =
-  '[data-cms-part-key], [data-cms-btn-key], [data-cms-text-key], [data-cms-img-key]';
 
 function getCmsKeyInfo(el) {
   if (el.dataset.cmsBtnKey) return { kind: 'button', key: el.dataset.cmsBtnKey };
@@ -581,7 +579,7 @@ export class SectionsController {
     const stopResize = (e) => {
       if (!resizing) return;
       resizing = false;
-      el.classList.remove('is-resizing-box', 'is-collision-blocked');
+      el.classList.remove('is-resizing-box');
       if (handle.hasPointerCapture?.(e.pointerId)) {
         handle.releasePointerCapture(e.pointerId);
       }
@@ -705,19 +703,6 @@ export class SectionsController {
       inFlow: false,
       label: extractCleanText(el, key),
     });
-  }
-
-  getFrameObstacleElements(el, frame) {
-    return Array.from(frame.querySelectorAll(FRAME_OBSTACLE_SELECTOR)).filter(
-      (other) =>
-        other !== el &&
-        !el.contains(other) &&
-        !other.contains(el) &&
-        !other.classList.contains('cms-flow-placeholder') &&
-        !other.hidden &&
-        !other.classList.contains('is-cms-hidden') &&
-        this.resolveFrame(other) === frame
-    );
   }
 
   // Photoshop-Style Smart Alignment Snap Guides
@@ -858,381 +843,6 @@ export class SectionsController {
     this.pageCanvasWrap?.classList.remove('is-dragging-any');
   }
 
-  getObstacleElements(el, kind = 'block') {
-    const frame = this.resolveFrame(el);
-    if (frame !== this.pageCanvasWrap) return this.getFrameObstacleElements(el, frame);
-    const selectors =
-      kind === 'block'
-        ? [
-            '[data-cms-block-key]',
-            '.brand-logo',
-            '.header-actions',
-            '.hero-copy',
-            '#hero-media-slot',
-            '#tour-stage',
-            '#features .section-header',
-            '#order .section-header',
-            '[data-cms-btn-key].is-freely-positioned',
-            '.custom-cta-btn.is-freely-positioned',
-            '[data-cms-text-key].is-freely-positioned',
-            '.custom-text-block',
-            '[data-cms-img-key].is-freely-positioned',
-            '.custom-image-block',
-          ]
-        : [
-            '[data-cms-btn-key]',
-            '.custom-cta-btn',
-            '[data-cms-text-key]',
-            '.custom-text-block',
-            '[data-cms-img-key]',
-            '.custom-image-block',
-            '[data-cms-block-key]:not(#features-grid)',
-            '.feature-card-top',
-            '.feature-title',
-            '.feature-body',
-            '.feature-card-media',
-            '.brand-logo',
-            '.header-actions',
-          ];
-
-    const seen = new Set();
-    const list = [];
-    document.querySelectorAll(selectors.join(', ')).forEach((other) => {
-      if (seen.has(other)) return;
-      seen.add(other);
-      if (
-        other === el ||
-        el.contains(other) ||
-        other.contains(el) ||
-        other.classList.contains('cms-flow-placeholder')
-      ) {
-        return;
-      }
-      if (other.hidden || other.classList.contains('is-cms-hidden')) return;
-      list.push(other);
-    });
-    return list;
-  }
-
-  getCollisionObstacles(el, kind = 'block') {
-    const frame = this.resolveFrame(el);
-    if (!frame) return [];
-    const frameRect = frame.getBoundingClientRect();
-    const obstacles = [];
-    this.getObstacleElements(el, kind).forEach((other) => {
-      const r = other.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) return;
-      const left = r.left - frameRect.left;
-      const top = r.top - frameRect.top;
-      obstacles.push({
-        el: other,
-        left,
-        top,
-        right: left + r.width,
-        bottom: top + r.height,
-        cx: left + r.width / 2,
-        cy: top + r.height / 2,
-      });
-    });
-    return obstacles;
-  }
-
-  evaluateCollisions(testLeftPx, testTopPx, elWidth, elHeight, obstacles, gap = 8) {
-    const right = testLeftPx + elWidth;
-    const bottom = testTopPx + elHeight;
-    let area = 0;
-    const hits = [];
-
-    for (const o of obstacles) {
-      const ox = Math.min(right, o.right + gap) - Math.max(testLeftPx, o.left - gap);
-      if (ox <= 0) continue;
-      const oy = Math.min(bottom, o.bottom + gap) - Math.max(testTopPx, o.top - gap);
-      if (oy <= 0) continue;
-      area += ox * oy;
-      hits.push(o);
-    }
-
-    return { hitCount: hits.length, area, hits };
-  }
-
-  resolveLiveMovePosition(
-    lastLeft,
-    lastTop,
-    candLeft,
-    candTop,
-    elWidth,
-    elHeight,
-    maxTravelX,
-    maxTravelY,
-    obstacles,
-    gap = 8
-  ) {
-    if (!obstacles || !obstacles.length) {
-      return { left: candLeft, top: candTop, blocked: false };
-    }
-
-    const cand = this.evaluateCollisions(
-      candLeft,
-      candTop,
-      elWidth,
-      elHeight,
-      obstacles,
-      gap
-    );
-    if (cand.hitCount === 0) {
-      return { left: candLeft, top: candTop, blocked: false };
-    }
-
-    const prev = this.evaluateCollisions(
-      lastLeft,
-      lastTop,
-      elWidth,
-      elHeight,
-      obstacles,
-      gap
-    );
-    if (prev.hitCount > 0) {
-      // Allow moving out of an existing overlap if overlap shrinks or stays away from center
-      const prevCx = lastLeft + elWidth / 2;
-      const prevCy = lastTop + elHeight / 2;
-      const candCx = candLeft + elWidth / 2;
-      const candCy = candTop + elHeight / 2;
-      const primary = prev.hits[0];
-      const prevDist = Math.hypot(prevCx - primary.cx, prevCy - primary.cy);
-      const candDist = Math.hypot(candCx - primary.cx, candCy - primary.cy);
-      if (
-        cand.area < prev.area - 0.5 ||
-        cand.hitCount < prev.hitCount ||
-        (candDist > prevDist + 0.5 && cand.hitCount <= prev.hitCount)
-      ) {
-        return { left: candLeft, top: candTop, blocked: false };
-      }
-    }
-
-    // Snap flush to the boundary of the primary blocking obstacle along dominant drag direction
-    const o = cand.hits[0];
-    const verticalDominant =
-      Math.abs(candTop - lastTop) >= Math.abs(candLeft - lastLeft);
-    const edgeCandidates = [];
-
-    if (verticalDominant) {
-      if (candTop < lastTop) {
-        edgeCandidates.push({ left: candLeft, top: o.bottom + gap });
-        edgeCandidates.push({ left: lastLeft, top: o.bottom + gap });
-      } else if (candTop > lastTop) {
-        edgeCandidates.push({ left: candLeft, top: o.top - elHeight - gap });
-        edgeCandidates.push({ left: lastLeft, top: o.top - elHeight - gap });
-      }
-    } else {
-      if (candLeft < lastLeft) {
-        edgeCandidates.push({ left: o.right + gap, top: candTop });
-        edgeCandidates.push({ left: o.right + gap, top: lastTop });
-      } else if (candLeft > lastLeft) {
-        edgeCandidates.push({ left: o.left - elWidth - gap, top: candTop });
-        edgeCandidates.push({ left: o.left - elWidth - gap, top: lastTop });
-      }
-    }
-
-    for (const pt of edgeCandidates) {
-      const clampedL = clamp(0, maxTravelX, pt.left);
-      const clampedT = clamp(0, maxTravelY, pt.top);
-      const res = this.evaluateCollisions(
-        clampedL,
-        clampedT,
-        elWidth,
-        elHeight,
-        obstacles,
-        gap
-      );
-      if (res.hitCount === 0) {
-        return { left: clampedL, top: clampedT, blocked: true };
-      }
-    }
-
-    // Try sliding along X or Y axis freely
-    const slideX = this.evaluateCollisions(
-      candLeft,
-      lastTop,
-      elWidth,
-      elHeight,
-      obstacles,
-      gap
-    );
-    if (slideX.hitCount === 0) {
-      return { left: candLeft, top: lastTop, blocked: true };
-    }
-
-    const slideY = this.evaluateCollisions(
-      lastLeft,
-      candTop,
-      elWidth,
-      elHeight,
-      obstacles,
-      gap
-    );
-    if (slideY.hitCount === 0) {
-      return { left: lastLeft, top: candTop, blocked: true };
-    }
-
-    return { left: lastLeft, top: lastTop, blocked: true };
-  }
-
-  checkCollision(el, testLeftPx, testTopPx, elWidth, elHeight, kind = 'block') {
-    const obstacles = this.getCollisionObstacles(el, kind);
-    return (
-      this.evaluateCollisions(
-        testLeftPx,
-        testTopPx,
-        elWidth,
-        elHeight,
-        obstacles,
-        8
-      ).hitCount > 0
-    );
-  }
-
-  resolveOverlapAfterDrop(el, { kind = 'block', key = null, customItem = null } = {}) {
-    if (!this.pageCanvasWrap || !this.pageFreeLayer) return false;
-    if (!el.classList.contains('is-freely-positioned')) return false;
-    if (this.resolveFrame(el) !== this.pageCanvasWrap) return false;
-
-    const obstacles = this.getCollisionObstacles(el, kind);
-    if (!obstacles.length) return false;
-
-    let pageRect = this.pageCanvasWrap.getBoundingClientRect();
-    const elRect = el.getBoundingClientRect();
-    const curLeft = elRect.left - pageRect.left;
-    const curTop = elRect.top - pageRect.top;
-    const elW = elRect.width;
-    const elH = elRect.height;
-    const gap = 8;
-
-    const currentHits = this.evaluateCollisions(
-      curLeft,
-      curTop,
-      elW,
-      elH,
-      obstacles,
-      gap
-    );
-    if (currentHits.hitCount === 0) return false;
-
-    const maxTravelX = Math.max(1, pageRect.width - elW);
-    let maxTravelY = Math.max(1, pageRect.height - elH);
-
-    const candidates = [];
-    for (const o of currentHits.hits) {
-      candidates.push({ left: curLeft, top: o.bottom + gap, expand: true });
-      candidates.push({ left: curLeft, top: o.top - elH - gap });
-      candidates.push({ left: o.right + gap, top: curTop });
-      candidates.push({ left: o.left - elW - gap, top: curTop });
-    }
-
-    // Also scan downward and upward in increments to find nearest open slot
-    const step = Math.max(24, Math.round(elH * 0.35));
-    for (let offset = step; offset <= pageRect.height + elH; offset += step) {
-      candidates.push({ left: curLeft, top: curTop + offset, expand: true });
-      if (curTop - offset >= 0) {
-        candidates.push({ left: curLeft, top: curTop - offset });
-      }
-    }
-
-    let chosen = null;
-    let bestDist = Infinity;
-
-    for (const c of candidates) {
-      const testLeft = clamp(0, maxTravelX, c.left);
-      const testTop = Math.max(0, c.top);
-      if (!c.expand && testTop > maxTravelY) continue;
-      const check = this.evaluateCollisions(
-        testLeft,
-        testTop,
-        elW,
-        elH,
-        obstacles,
-        gap
-      );
-      if (check.hitCount === 0) {
-        const dist = Math.hypot(testLeft - curLeft, testTop - curTop);
-        if (dist < bestDist) {
-          bestDist = dist;
-          chosen = { left: testLeft, top: testTop };
-        }
-      }
-    }
-
-    if (!chosen) {
-      // Place cleanly below all obstacles and expand canvas if necessary
-      const lowestBottom = obstacles.reduce((m, o) => Math.max(m, o.bottom), 0);
-      chosen = { left: clamp(0, maxTravelX, curLeft), top: lowestBottom + gap };
-    }
-
-    if (chosen.top + elH + 24 > pageRect.height) {
-      this.pageCanvasWrap.style.minHeight = `${Math.ceil(chosen.top + elH + 24)}px`;
-      pageRect = this.pageCanvasWrap.getBoundingClientRect();
-      maxTravelY = Math.max(1, pageRect.height - elH);
-    }
-
-    const xPct = clamp(
-      0.5,
-      99.5,
-      Math.round((clamp(0, maxTravelX, chosen.left) / maxTravelX) * 10000) / 100
-    );
-    const yPct = clamp(
-      0.5,
-      99.5,
-      Math.round((clamp(0, maxTravelY, chosen.top) / maxTravelY) * 10000) / 100
-    );
-
-    this.applyFreeCoordsStyle(el, xPct, yPct);
-
-    const badge = el.querySelector(':scope > .custom-btn-coords');
-    if (badge) {
-      badge.textContent = `${xPct.toFixed(1)}% · ${yPct.toFixed(1)}%`;
-    }
-
-    if (customItem) {
-      customItem.xPercent = xPct;
-      customItem.yPercent = yPct;
-      this.onElementMoved?.({ kind, customItem, xPercent: xPct, yPercent: yPct });
-    } else if (key && this.siteConfig) {
-      const mapName =
-        kind === 'image'
-          ? 'imagePositions'
-          : kind === 'text'
-            ? 'textPositions'
-            : kind === 'block'
-              ? 'blockPositions'
-              : 'buttonPositions';
-      if (!this.siteConfig[mapName]) this.siteConfig[mapName] = {};
-      if (!this.siteConfig[mapName][key]) {
-        this.siteConfig[mapName][key] = {
-          xPercent: xPct,
-          yPercent: yPct,
-          label: extractCleanText(el, key),
-        };
-      } else {
-        this.siteConfig[mapName][key].xPercent = xPct;
-        this.siteConfig[mapName][key].yPercent = yPct;
-      }
-      this.onElementMoved?.({ kind, key, xPercent: xPct, yPercent: yPct });
-    }
-
-    return true;
-  }
-
-  resolveAllBlockOverlaps() {
-    if (!this.pageFreeLayer) return;
-    const movedBlocks = Array.from(
-      this.pageFreeLayer.querySelectorAll('[data-cms-block-key].is-freely-positioned')
-    );
-    movedBlocks.forEach((blockEl) => {
-      const key = blockEl.dataset.cmsBlockKey;
-      if (!key || blockEl.classList.contains('is-cms-hidden')) return;
-      this.resolveOverlapAfterDrop(blockEl, { kind: 'block', key });
-    });
-  }
-
   // ============================================================================
   // Universal Reparenting, Flow Placeholders & Free-Flow Restoration
   // ============================================================================
@@ -1268,7 +878,6 @@ export class SectionsController {
           'is-freely-positioned-media',
           'is-dragging',
           'is-resizing-box',
-          'is-collision-blocked',
           'reveal-item',
           'is-revealed',
           'is-cms-hidden',
@@ -1324,7 +933,6 @@ export class SectionsController {
     this.removeFlowPlaceholder(slotKey);
     el.classList.remove(
       'is-freely-positioned',
-      'is-collision-blocked',
       ...extraClasses
     );
     el.style.left = '';
@@ -1511,7 +1119,6 @@ export class SectionsController {
     });
 
     this.syncFeaturesGridResponsiveness();
-    this.resolveAllBlockOverlaps();
     this.syncPageCanvasMinHeight();
   }
 
@@ -1807,14 +1414,11 @@ export class SectionsController {
     let startScrollTop = 0;
     let initLeft = 0;
     let initTop = 0;
-    let lastValidLeft = 0;
-    let lastValidTop = 0;
     let elWidth = 0;
     let elHeight = 0;
     let maxTravelX = 1;
     let maxTravelY = 1;
     let snapTargets = null;
-    let collisionObstacles = [];
 
     el.addEventListener('dragstart', (e) => {
       if (this.isAdminEditMode) e.preventDefault();
@@ -1859,8 +1463,6 @@ export class SectionsController {
         const box = this.measureFreeBox(el, frame);
         initLeft = box.left;
         initTop = box.top;
-        lastValidLeft = initLeft;
-        lastValidTop = initTop;
         elWidth = box.width;
         elHeight = box.height;
         maxTravelX = Math.max(1, box.frameWidth - elWidth);
@@ -1869,7 +1471,6 @@ export class SectionsController {
         el.classList.add('is-dragging');
         if (isPageFrame) this.pageCanvasWrap.classList.add('is-dragging-any');
         snapTargets = this.snapEnabled && isPageFrame ? this.collectSnapTargets(el) : null;
-        collisionObstacles = this.getCollisionObstacles(el, kind);
       }
       if (!moved) return;
 
@@ -1887,31 +1488,10 @@ export class SectionsController {
       const candLeft = clamp(0, maxTravelX, snappedLeft);
       const candTop = clamp(0, maxTravelY, snappedTop);
 
-      const resolved = this.resolveLiveMovePosition(
-        lastValidLeft,
-        lastValidTop,
-        candLeft,
-        candTop,
-        elWidth,
-        elHeight,
-        maxTravelX,
-        maxTravelY,
-        collisionObstacles,
-        8
-      );
+      const finalLeft = candLeft;
+      const finalTop = candTop;
 
-      const finalLeft = clamp(0, maxTravelX, resolved.left);
-      const finalTop = clamp(0, maxTravelY, resolved.top);
-      lastValidLeft = finalLeft;
-      lastValidTop = finalTop;
-      el.classList.toggle('is-collision-blocked', resolved.blocked);
-
-      this.renderSmartGuides(
-        resolved.blocked ? null : vGuide,
-        resolved.blocked ? null : hGuide,
-        e.clientX,
-        e.clientY
-      );
+      this.renderSmartGuides(vGuide, hGuide, e.clientX, e.clientY);
 
       const xPct = clamp(0.5, 99.5, Math.round((finalLeft / maxTravelX) * 10000) / 100);
       const yPct = clamp(0.5, 99.5, Math.round((finalTop / maxTravelY) * 10000) / 100);
@@ -1942,15 +1522,13 @@ export class SectionsController {
       if (!dragging) return;
       dragging = false;
       snapTargets = null;
-      collisionObstacles = [];
-      el.classList.remove('is-dragging', 'is-collision-blocked');
+      el.classList.remove('is-dragging');
       this.clearSmartGuides();
       if (el.hasPointerCapture?.(e.pointerId)) {
         el.releasePointerCapture(e.pointerId);
       }
       if (moved) {
         el.dataset.suppressClick = '1';
-        this.resolveOverlapAfterDrop(el, { kind, key, customItem });
         this.syncPageCanvasMinHeight();
         this.onElementCommit?.({ kind, key, customItem });
       }
@@ -1984,23 +1562,32 @@ export class SectionsController {
       ?.querySelectorAll('[data-cms-btn-key^="default:feature-inspect-"]')
       .forEach((el) => el.remove());
 
-    grid.querySelectorAll(':scope > .feature-card').forEach((c) => c.remove());
+    grid.querySelectorAll(':scope > .feature-card, :scope > .cms-flow-placeholder').forEach((c) => c.remove());
+    const featureSlotPrefix = 'part:default:feature-';
+    this.flowPlaceholders.forEach((_, slot) => {
+      if (slot.startsWith(featureSlotPrefix)) this.flowPlaceholders.delete(slot);
+    });
+    this.originalSlots.forEach((_, slot) => {
+      if (slot.startsWith(featureSlotPrefix)) this.originalSlots.delete(slot);
+    });
     const features = PRODUCT_CONFIG.features || [];
     features.forEach((feat, idx) => {
       const card = document.createElement('article');
       card.className = `feature-card reveal-item is-revealed${feat.spanWide ? ' is-wide' : ''}`;
+      const partKey = (part) => `default:feature-${idx}-${part}`;
+      card.dataset.cmsPartKey = partKey('card');
 
       const hasHotspot =
         feat.hotspotId &&
         PRODUCT_CONFIG.hotspots.some((h) => h.id === feat.hotspotId);
 
       const mediaHtml = feat.imageUrl
-        ? `<div class="feature-card-media"><img src="${escapeHtml(feat.imageUrl)}" alt="${escapeHtml(feat.title)}" referrerpolicy="no-referrer" /></div>`
+        ? `<div class="feature-card-media" data-cms-part-key="${escapeHtml(partKey('media'))}"><img src="${escapeHtml(feat.imageUrl)}" alt="${escapeHtml(feat.title)}" referrerpolicy="no-referrer" /></div>`
         : '';
 
       const btnKey = `default:feature-inspect-${feat.hotspotId || idx}`;
       const actionHtml = hasHotspot
-        ? `<div class="feature-actions">
+        ? `<div class="feature-actions" data-cms-part-key="${escapeHtml(partKey('actions'))}">
             <button type="button" class="feature-inspect-btn" data-cms-btn-key="${escapeHtml(btnKey)}" data-hotspot="${escapeHtml(feat.hotspotId)}">
               <span>Inspect in 3D</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2013,13 +1600,13 @@ export class SectionsController {
 
       card.innerHTML = `
         <div>
-          <div class="feature-card-top">
-            <span class="feature-index">${escapeHtml(feat.index)}. ${escapeHtml(feat.category)}</span>
-            <span class="feature-metric">${escapeHtml(feat.metric)}</span>
+          <div class="feature-card-top" data-cms-part-key="${escapeHtml(partKey('top'))}">
+            <span class="feature-index" data-cms-part-key="${escapeHtml(partKey('index'))}">${escapeHtml(feat.index)}. ${escapeHtml(feat.category)}</span>
+            <span class="feature-metric" data-cms-part-key="${escapeHtml(partKey('metric'))}">${escapeHtml(feat.metric)}</span>
           </div>
           ${mediaHtml}
-          <h3 class="feature-title">${escapeHtml(feat.title)}</h3>
-          <p class="feature-body">${escapeHtml(feat.body)}</p>
+          <h3 class="feature-title" data-cms-part-key="${escapeHtml(partKey('title'))}">${escapeHtml(feat.title)}</h3>
+          <p class="feature-body" data-cms-part-key="${escapeHtml(partKey('body'))}">${escapeHtml(feat.body)}</p>
         </div>
         ${actionHtml}
       `;
