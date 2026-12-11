@@ -759,11 +759,9 @@
 /* Corner / Edge Resize Handle for Images, Texts, Blocks & Buttons */
 .cms-resize-handle {
   position: absolute;
-  right: -6px;
-  bottom: -6px;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
   border: 1.5px solid #080a0f;
   background: var(--accent);
   cursor: nwse-resize;
@@ -782,7 +780,63 @@
 }
 
 .cms-resize-handle:hover {
-  transform: scale(1.15);
+  filter: brightness(1.2);
+}
+
+.cms-resize-handle.is-nw {
+  top: -6px;
+  left: -6px;
+  cursor: nwse-resize;
+}
+
+.cms-resize-handle.is-se {
+  bottom: -6px;
+  right: -6px;
+  cursor: nwse-resize;
+}
+
+.cms-resize-handle.is-ne {
+  top: -6px;
+  right: -6px;
+  cursor: nesw-resize;
+}
+
+.cms-resize-handle.is-sw {
+  bottom: -6px;
+  left: -6px;
+  cursor: nesw-resize;
+}
+
+.cms-resize-handle.is-n,
+.cms-resize-handle.is-s {
+  left: calc(50% - 14px);
+  width: 28px;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.cms-resize-handle.is-n {
+  top: -5px;
+}
+
+.cms-resize-handle.is-s {
+  bottom: -5px;
+}
+
+.cms-resize-handle.is-e,
+.cms-resize-handle.is-w {
+  top: calc(50% - 14px);
+  width: 8px;
+  height: 28px;
+  cursor: ew-resize;
+}
+
+.cms-resize-handle.is-e {
+  right: -5px;
+}
+
+.cms-resize-handle.is-w {
+  left: -5px;
 }
 
 /* Alignment Grid Overlay (visible in Admin Edit Mode when Grid & Snap is active) */

@@ -104,6 +104,7 @@ function baseDefaultConfig() {
     textPositions: {},
     imagePositions: {},
     blockPositions: {},
+    partPositions: {},
     hiddenElements: {},
 
     features: cloneDeep(PRODUCT_CONFIG.features),
@@ -260,7 +261,11 @@ function sanitizePosMap(rawMap) {
             : undefined,
         heightPx:
           typeof pos.heightPx === 'number' && Number.isFinite(pos.heightPx)
-            ? Math.min(240, Math.max(26, pos.heightPx))
+            ? Math.min(2000, Math.max(8, pos.heightPx))
+            : undefined,
+        order:
+          typeof pos.order === 'number' && Number.isFinite(pos.order)
+            ? Math.round(pos.order)
             : undefined,
         inFlow: Boolean(pos.inFlow),
         label: typeof pos.label === 'string' ? pos.label : k,
@@ -379,6 +384,7 @@ export function loadSiteConfigSync() {
     merged.textPositions = sanitizePosMap(parsed.textPositions);
     merged.imagePositions = sanitizePosMap(parsed.imagePositions);
     merged.blockPositions = sanitizePosMap(parsed.blockPositions);
+    merged.partPositions = sanitizePosMap(parsed.partPositions);
     merged.hiddenElements =
       parsed.hiddenElements && typeof parsed.hiddenElements === 'object'
         ? parsed.hiddenElements

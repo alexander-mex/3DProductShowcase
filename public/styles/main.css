@@ -125,6 +125,10 @@ body.is-admin-split {
   user-select: none !important;
 }
 
+.cms-part-host {
+  position: relative;
+}
+
 .is-freely-positioned-text {
   max-width: min(760px, calc(100% - 24px));
 }

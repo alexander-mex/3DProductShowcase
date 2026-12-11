@@ -12,6 +12,42 @@ function clamp(min, max, val) {
   return Math.min(max, Math.max(min, val));
 }
 
+const SLOT_PREFIX = { button: 'btn:', text: 'text:', image: 'img:', block: 'block:', part: 'part:' };
+const POSITION_MAP = {
+  button: 'buttonPositions',
+  text: 'textPositions',
+  image: 'imagePositions',
+  block: 'blockPositions',
+  part: 'partPositions',
+};
+const FREE_CLASS_BY_KIND = {
+  text: 'is-freely-positioned-text',
+  image: 'is-freely-positioned-media',
+  block: 'is-freely-positioned-block',
+};
+const WIDTH_LIMITS_PCT = {
+  button: [4, 96],
+  text: [8, 96],
+  image: [8, 96],
+  block: [10, 100],
+  part: [4, 100],
+};
+const RESIZE_DIRECTIONS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+const CMS_KEYED_SELECTOR =
+  '[data-cms-btn-key], [data-cms-text-key], [data-cms-img-key], [data-cms-part-key], [data-cms-block-key]';
+const DRAGGABLE_SELECTOR = `${CMS_KEYED_SELECTOR}, .custom-cta-btn, .custom-text-block, .custom-image-block`;
+const FRAME_OBSTACLE_SELECTOR =
+  '[data-cms-part-key], [data-cms-btn-key], [data-cms-text-key], [data-cms-img-key]';
+
+function getCmsKeyInfo(el) {
+  if (el.dataset.cmsBtnKey) return { kind: 'button', key: el.dataset.cmsBtnKey };
+  if (el.dataset.cmsTextKey) return { kind: 'text', key: el.dataset.cmsTextKey };
+  if (el.dataset.cmsImgKey) return { kind: 'image', key: el.dataset.cmsImgKey };
+  if (el.dataset.cmsPartKey) return { kind: 'part', key: el.dataset.cmsPartKey };
+  if (el.dataset.cmsBlockKey) return { kind: 'block', key: el.dataset.cmsBlockKey };
+  return null;
+}
+
 function extractCleanText(el, fallback = 'Element') {
   if (!el) return fallback;
   if (el.tagName === 'IMG') return el.alt || fallback;
@@ -156,6 +192,7 @@ export class SectionsController {
     this.syncDefaultTextsUI();
     this.syncDefaultImagesUI();
     this.syncDefaultBlocksUI();
+    this.syncDefaultPartsUI();
   }
 
   initHeader() {
@@ -338,6 +375,7 @@ export class SectionsController {
     this.syncDefaultTextsUI();
     this.syncDefaultImagesUI();
     this.syncDefaultBlocksUI();
+    this.syncDefaultPartsUI();
     this.applyHiddenElements();
     this.syncFeaturesGridResponsiveness();
     this.syncPageCanvasMinHeight();
@@ -346,26 +384,16 @@ export class SectionsController {
 
   applyHiddenElements() {
     const hiddenMap = this.siteConfig?.hiddenElements || {};
-    document
-      .querySelectorAll(
-        '[data-cms-btn-key], [data-cms-text-key], [data-cms-img-key], [data-cms-block-key]'
-      )
-      .forEach((el) => {
-        const key =
-          el.dataset.cmsBtnKey ||
-          el.dataset.cmsTextKey ||
-          el.dataset.cmsImgKey ||
-          el.dataset.cmsBlockKey;
-        if (!key) return;
-        const hidden = Boolean(hiddenMap[key]);
-        el.classList.toggle('is-cms-hidden', hidden);
-        if (el.dataset.cmsBlockKey) {
-          const ph = this.flowPlaceholders.get(`block:${key}`);
-          if (ph) {
-            ph.style.display = hidden ? 'none' : '';
-          }
-        }
-      });
+    document.querySelectorAll(CMS_KEYED_SELECTOR).forEach((el) => {
+      const info = getCmsKeyInfo(el);
+      if (!info) return;
+      const hidden = Boolean(hiddenMap[info.key]);
+      el.classList.toggle('is-cms-hidden', hidden);
+      const ph = this.flowPlaceholders.get(`${SLOT_PREFIX[info.kind]}${info.key}`);
+      if (ph) {
+        ph.style.display = hidden ? 'none' : '';
+      }
+    });
   }
 
   applyFreeCoordsStyle(el, xPct, yPct) {
@@ -451,54 +479,41 @@ export class SectionsController {
 
   ensureResizeHandle(el, opts) {
     if (!el || el.tagName === 'IMG') return;
-    let handle = el.querySelector(':scope > .cms-resize-handle');
-    if (this.isAdminEditMode) {
-      if (!handle) {
-        handle = document.createElement('span');
-        handle.className = 'cms-resize-handle';
-        handle.title =
-          opts?.kind === 'button'
-            ? 'Drag corner to resize button width & height'
-            : 'Drag corner to resize width';
-        el.appendChild(handle);
-        this.bindResizeHandle(handle, el, opts);
-      }
-    } else if (handle) {
-      handle.remove();
+    const handles = el.querySelectorAll(':scope > .cms-resize-handle');
+    if (!this.isAdminEditMode) {
+      handles.forEach((handle) => handle.remove());
+      return;
     }
+    if (handles.length) return;
+    RESIZE_DIRECTIONS.forEach((dir) => {
+      const handle = document.createElement('span');
+      handle.className = `cms-resize-handle is-${dir}`;
+      handle.dataset.resizeDir = dir;
+      el.appendChild(handle);
+      this.bindResizeHandle(handle, el, { ...opts, dir });
+    });
   }
 
-  bindResizeHandle(handle, el, { kind, key = null, customItem = null } = {}) {
+  bindResizeHandle(handle, el, { kind, key = null, customItem = null, dir = 'se' } = {}) {
+    const resizesHeight = /[ns]/.test(dir);
+    const minSize = {
+      width: kind === 'button' ? 40 : 48,
+      height: kind === 'button' ? 26 : 24,
+    };
     let resizing = false;
     let startX = 0;
     let startY = 0;
-    let initWidth = 100;
-    let initHeight = 44;
-    let pageWidth = 1000;
-    let pageHeight = 1000;
-    let prevValidWidthPx = 100;
-    let prevValidHeightPx = 44;
-    let resizeObstacles = [];
+    let startBox = null;
 
     handle.addEventListener('pointerdown', (e) => {
-      if (!this.isAdminEditMode || e.button !== 0) return;
-      if (!this.pageCanvasWrap) return;
+      if (!this.isAdminEditMode || e.button !== 0 || !this.pageCanvasWrap) return;
       e.preventDefault();
       e.stopPropagation();
-      resizing = true;
+      this.promoteToFree(el, { kind, key });
+      startBox = this.measureFreeBox(el, this.resolveFrame(el));
       startX = e.clientX;
       startY = e.clientY;
-      const pageRect = this.pageCanvasWrap.getBoundingClientRect();
-      pageWidth = Math.max(1, pageRect.width);
-      pageHeight = Math.max(1, pageRect.height);
-      const elRect = el.getBoundingClientRect();
-      initWidth = Math.max(32, elRect.width);
-      initHeight = Math.max(24, elRect.height);
-      prevValidWidthPx = initWidth;
-      prevValidHeightPx = initHeight;
-      resizeObstacles = el.classList.contains('is-freely-positioned')
-        ? this.getCollisionObstacles(el, kind)
-        : [];
+      resizing = true;
       el.classList.add('is-resizing-box');
       handle.setPointerCapture?.(e.pointerId);
     });
@@ -506,153 +521,66 @@ export class SectionsController {
     handle.addEventListener('pointermove', (e) => {
       if (!resizing) return;
       e.stopPropagation();
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-
-      const isButton = kind === 'button';
-      const minWidthPx = isButton ? 40 : 48;
-      const minWidthPct = isButton ? 4 : kind === 'block' ? 10 : 8;
-      const maxWidthPct = kind === 'block' ? 100 : 96;
-
-      let nextWidthPx = clamp(
-        minWidthPx,
-        pageWidth * (maxWidthPct / 100),
-        initWidth + dx
+      const box = this.computeResizedBox(
+        startBox,
+        dir,
+        e.clientX - startX,
+        e.clientY - startY,
+        minSize
       );
-      let nextHeightPx = isButton
-        ? clamp(26, 240, Math.round(initHeight + dy))
-        : null;
-
-      if (el.classList.contains('is-freely-positioned') && resizeObstacles.length) {
-        const xPct = clamp(0.5, 99.5, parseFloat(el.style.left) || 50);
-        const yPct = clamp(0.5, 99.5, parseFloat(el.style.top) || 50);
-        const testH = nextHeightPx || el.getBoundingClientRect().height;
-        const testLeft = clamp(0, Math.max(1, pageWidth - nextWidthPx), (xPct / 100) * Math.max(0, pageWidth - nextWidthPx));
-        const testTop = clamp(0, Math.max(1, pageHeight - testH), (yPct / 100) * Math.max(0, pageHeight - testH));
-
-        const prevH = isButton ? prevValidHeightPx : el.getBoundingClientRect().height;
-        const prevLeft = clamp(0, Math.max(1, pageWidth - prevValidWidthPx), (xPct / 100) * Math.max(0, pageWidth - prevValidWidthPx));
-        const prevTop = clamp(0, Math.max(1, pageHeight - prevH), (yPct / 100) * Math.max(0, pageHeight - prevH));
-
-        const nextHits = this.evaluateCollisions(
-          testLeft,
-          testTop,
-          nextWidthPx,
-          testH,
-          resizeObstacles,
-          6
-        );
-        const prevHits = this.evaluateCollisions(
-          prevLeft,
-          prevTop,
-          prevValidWidthPx,
-          prevH,
-          resizeObstacles,
-          6
-        );
-
-        if (
-          nextHits.hitCount > 0 &&
-          nextHits.area > prevHits.area + 0.5 &&
-          (nextWidthPx > prevValidWidthPx || (nextHeightPx && nextHeightPx > prevValidHeightPx))
-        ) {
-          el.classList.add('is-collision-blocked');
-          nextWidthPx = prevValidWidthPx;
-          if (isButton) nextHeightPx = prevValidHeightPx;
-        } else {
-          el.classList.remove('is-collision-blocked');
-        }
-      }
-
-      prevValidWidthPx = nextWidthPx;
-      if (isButton) prevValidHeightPx = nextHeightPx;
-
-      const widthPercent = clamp(
-        minWidthPct,
-        maxWidthPct,
-        Math.round((nextWidthPx / pageWidth) * 1000) / 10
+      const [minPct, maxPct] = WIDTH_LIMITS_PCT[kind] || WIDTH_LIMITS_PCT.part;
+      const widthPct = clamp(
+        minPct,
+        maxPct,
+        Math.round((box.width / startBox.frameWidth) * 1000) / 10
       );
+      const widthPx = (widthPct / 100) * startBox.frameWidth;
 
-      if (isButton) {
-        this.applyButtonSizeStyles(el, widthPercent, nextHeightPx);
-      } else {
-        el.style.width = `${widthPercent}%`;
-        el.style.maxWidth = 'none';
-        if (el.id === 'hero-media-slot') {
-          el.style.flex = '0 0 auto';
-        }
-        if (el.id === 'features-grid') {
-          this.syncFeaturesGridResponsiveness();
-        }
-      }
+      const savedHeight = customItem
+        ? customItem.heightPx
+        : this.siteConfig?.[POSITION_MAP[kind]]?.[key]?.heightPx;
+      let heightPx = null;
+      if (resizesHeight) heightPx = Math.round(box.height);
+      else if (Number.isFinite(savedHeight)) heightPx = Math.round(savedHeight);
+
+      const effectiveHeight = heightPx ?? startBox.height;
+      const travelX = startBox.frameWidth - widthPx;
+      const travelY = startBox.frameHeight - effectiveHeight;
+      const left = clamp(0, Math.max(0, travelX), box.left);
+      const top = clamp(0, Math.max(0, travelY), box.top);
+      const xPct = clamp(0.5, 99.5, travelX > 1 ? Math.round((left / travelX) * 1000) / 10 : 50);
+      const yPct = clamp(0.5, 99.5, travelY > 1 ? Math.round((top / travelY) * 1000) / 10 : 50);
+
+      this.applyElementSize(el, kind, widthPct, heightPx);
+      this.applyFreeCoordsStyle(el, xPct, yPct);
 
       const badge = el.querySelector(':scope > .custom-btn-coords');
       if (badge) {
-        badge.textContent = isButton
-          ? `W: ${widthPercent.toFixed(1)}% · H: ${nextHeightPx}px`
-          : `W: ${widthPercent.toFixed(1)}%`;
+        badge.textContent = `W: ${widthPct.toFixed(1)}%${heightPx ? ` · H: ${heightPx}px` : ''}`;
       }
 
+      const patch = {
+        xPercent: xPct,
+        yPercent: yPct,
+        widthPercent: widthPct,
+        heightPx: heightPx ?? undefined,
+      };
       if (customItem) {
-        customItem.widthPercent = widthPercent;
-        if (isButton) customItem.heightPx = nextHeightPx;
-        this.onElementMoved?.({
-          kind,
-          customItem,
-          widthPercent,
-          ...(isButton ? { heightPx: nextHeightPx } : {}),
+        Object.assign(customItem, patch);
+        this.onElementMoved?.({ kind, customItem, ...patch });
+      } else if (key) {
+        this.persistPosition(kind, key, {
+          ...patch,
+          inFlow: false,
+          label: extractCleanText(el, key),
         });
-      } else if (key && this.siteConfig) {
-        const mapName =
-          kind === 'image'
-            ? 'imagePositions'
-            : kind === 'text'
-              ? 'textPositions'
-              : kind === 'block'
-                ? 'blockPositions'
-                : kind === 'button'
-                  ? 'buttonPositions'
-                  : 'textPositions';
-        if (!this.siteConfig[mapName]) this.siteConfig[mapName] = {};
-        if (!this.siteConfig[mapName][key]) {
-          const pageRect = this.pageCanvasWrap.getBoundingClientRect();
-          const elRect = el.getBoundingClientRect();
-          const maxX = Math.max(1, pageRect.width - elRect.width);
-          const maxY = Math.max(1, pageRect.height - elRect.height);
-          const xPct = clamp(
-            0.5,
-            99.5,
-            Math.round(((elRect.left - pageRect.left) / maxX) * 1000) / 10
-          );
-          const yPct = clamp(
-            0.5,
-            99.5,
-            Math.round(((elRect.top - pageRect.top) / maxY) * 1000) / 10
-          );
-          this.siteConfig[mapName][key] = {
-            xPercent: xPct,
-            yPercent: yPct,
-            inFlow: !el.classList.contains('is-freely-positioned'),
-            label: extractCleanText(el, key),
-          };
-        }
-        this.siteConfig[mapName][key].widthPercent = widthPercent;
-        if (isButton) {
-          this.siteConfig[mapName][key].heightPx = nextHeightPx;
-        }
-        this.onElementMoved?.({
-          kind,
-          key,
-          widthPercent,
-          ...(isButton ? { heightPx: nextHeightPx } : {}),
-        });
+        this.onElementMoved?.({ kind, key, ...patch });
       }
     });
 
     const stopResize = (e) => {
       if (!resizing) return;
       resizing = false;
-      resizeObstacles = [];
       el.classList.remove('is-resizing-box', 'is-collision-blocked');
       if (handle.hasPointerCapture?.(e.pointerId)) {
         handle.releasePointerCapture(e.pointerId);
@@ -665,7 +593,133 @@ export class SectionsController {
     handle.addEventListener('pointercancel', stopResize);
   }
 
-  // ============================================================================
+  computeResizedBox(start, dir, dx, dy, minSize) {
+    let { left, top, width, height } = start;
+    const right = start.left + start.width;
+    const bottom = start.top + start.height;
+    if (dir.includes('e')) {
+      const maxWidth = Math.max(minSize.width, start.frameWidth - start.left);
+      width = clamp(minSize.width, maxWidth, start.width + dx);
+    }
+    if (dir.includes('w')) {
+      left = clamp(0, right - minSize.width, start.left + dx);
+      width = right - left;
+    }
+    if (dir.includes('s')) {
+      const maxHeight = Math.max(minSize.height, start.frameHeight - start.top);
+      height = clamp(minSize.height, maxHeight, start.height + dy);
+    }
+    if (dir.includes('n')) {
+      top = clamp(0, bottom - minSize.height, start.top + dy);
+      height = bottom - top;
+    }
+    return { left, top, width, height };
+  }
+
+  applyElementSize(el, kind, widthPercent, heightPx) {
+    if (kind === 'button') {
+      this.applyButtonSizeStyles(el, widthPercent, heightPx);
+      return;
+    }
+    const hasWidth = Number.isFinite(widthPercent);
+    el.style.width = hasWidth ? `${widthPercent}%` : '';
+    el.style.maxWidth = hasWidth ? 'none' : '';
+    if (el.id === 'hero-media-slot') {
+      el.style.flex = hasWidth ? '0 0 auto' : '';
+    }
+    el.style.height = Number.isFinite(heightPx) ? `${Math.round(heightPx)}px` : '';
+  }
+
+  // The frame is the coordinate system an element is positioned in: the page for
+  // top-level blocks, or the nearest keyed block/part that contains it.
+  resolveFrame(el) {
+    const host = el?.parentElement?.closest('[data-cms-block-key], [data-cms-part-key]');
+    return host && this.pageCanvasWrap?.contains(host) ? host : this.pageCanvasWrap;
+  }
+
+  measureFreeBox(el, frame) {
+    const frameRect = frame.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    return {
+      frameWidth: Math.max(1, frameRect.width),
+      frameHeight: Math.max(1, frameRect.height),
+      left: rect.left - frameRect.left,
+      top: rect.top - frameRect.top,
+      width: Math.max(1, rect.width),
+      height: Math.max(1, rect.height),
+    };
+  }
+
+  persistPosition(kind, key, patch) {
+    if (!this.siteConfig) return;
+    const mapName = POSITION_MAP[kind] || 'textPositions';
+    if (!this.siteConfig[mapName]) this.siteConfig[mapName] = {};
+    this.siteConfig[mapName][key] = { ...(this.siteConfig[mapName][key] || {}), ...patch };
+  }
+
+  // Lifts a flow element into free positioning. Top-level elements move to the page
+  // layer; nested elements stay inside their parent block or part and are positioned
+  // relative to it, so they cannot leave their container.
+  promoteToFree(el, { kind, key }) {
+    if (!el || !key || el.classList.contains('is-freely-positioned')) return;
+    const slotKey = `${SLOT_PREFIX[kind]}${key}`;
+    const frame = this.resolveFrame(el);
+    const flowBox = this.measureFreeBox(el, frame);
+    if (flowBox.width < 1) return;
+
+    this.rememberOriginalSlot(slotKey, el);
+    const [minPct, maxPct] = WIDTH_LIMITS_PCT[kind] || WIDTH_LIMITS_PCT.part;
+    const widthPct = clamp(
+      minPct,
+      maxPct,
+      Math.round((flowBox.width / flowBox.frameWidth) * 1000) / 10
+    );
+    const savedPos = this.siteConfig?.[POSITION_MAP[kind]]?.[key];
+    const heightPx = Number.isFinite(savedPos?.heightPx) ? savedPos.heightPx : null;
+
+    this.ensureFlowPlaceholder(slotKey, el, el.getBoundingClientRect());
+    if (frame === this.pageCanvasWrap && this.pageFreeLayer && el.parentElement !== this.pageFreeLayer) {
+      this.pageFreeLayer.appendChild(el);
+    }
+    el.classList.add('is-freely-positioned');
+    if (FREE_CLASS_BY_KIND[kind]) el.classList.add(FREE_CLASS_BY_KIND[kind]);
+    this.applyElementSize(el, kind, widthPct, heightPx);
+
+    const travelX = flowBox.frameWidth - (widthPct / 100) * flowBox.frameWidth;
+    const travelY = flowBox.frameHeight - (heightPx ?? flowBox.height);
+    const xPct = clamp(
+      0.5,
+      99.5,
+      travelX > 1 ? Math.round((flowBox.left / travelX) * 1000) / 10 : 50
+    );
+    const yPct = clamp(
+      0.5,
+      99.5,
+      travelY > 1 ? Math.round((flowBox.top / travelY) * 1000) / 10 : 50
+    );
+    this.applyFreeCoordsStyle(el, xPct, yPct);
+    this.persistPosition(kind, key, {
+      xPercent: xPct,
+      yPercent: yPct,
+      widthPercent: widthPct,
+      inFlow: false,
+      label: extractCleanText(el, key),
+    });
+  }
+
+  getFrameObstacleElements(el, frame) {
+    return Array.from(frame.querySelectorAll(FRAME_OBSTACLE_SELECTOR)).filter(
+      (other) =>
+        other !== el &&
+        !el.contains(other) &&
+        !other.contains(el) &&
+        !other.classList.contains('cms-flow-placeholder') &&
+        !other.hidden &&
+        !other.classList.contains('is-cms-hidden') &&
+        this.resolveFrame(other) === frame
+    );
+  }
+
   // Photoshop-Style Smart Alignment Snap Guides
   // ============================================================================
   collectSnapTargets(excludeEl) {
@@ -805,6 +859,8 @@ export class SectionsController {
   }
 
   getObstacleElements(el, kind = 'block') {
+    const frame = this.resolveFrame(el);
+    if (frame !== this.pageCanvasWrap) return this.getFrameObstacleElements(el, frame);
     const selectors =
       kind === 'block'
         ? [
@@ -859,14 +915,15 @@ export class SectionsController {
   }
 
   getCollisionObstacles(el, kind = 'block') {
-    if (!this.pageCanvasWrap) return [];
-    const pageRect = this.pageCanvasWrap.getBoundingClientRect();
+    const frame = this.resolveFrame(el);
+    if (!frame) return [];
+    const frameRect = frame.getBoundingClientRect();
     const obstacles = [];
     this.getObstacleElements(el, kind).forEach((other) => {
       const r = other.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;
-      const left = r.left - pageRect.left;
-      const top = r.top - pageRect.top;
+      const left = r.left - frameRect.left;
+      const top = r.top - frameRect.top;
       obstacles.push({
         el: other,
         left,
@@ -1037,6 +1094,7 @@ export class SectionsController {
   resolveOverlapAfterDrop(el, { kind = 'block', key = null, customItem = null } = {}) {
     if (!this.pageCanvasWrap || !this.pageFreeLayer) return false;
     if (!el.classList.contains('is-freely-positioned')) return false;
+    if (this.resolveFrame(el) !== this.pageCanvasWrap) return false;
 
     const obstacles = this.getCollisionObstacles(el, kind);
     if (!obstacles.length) return false;
@@ -1220,15 +1278,9 @@ export class SectionsController {
     ph.setAttribute('aria-hidden', 'true');
     ph.style.height = `${Math.ceil(r.height)}px`;
     ph.style.minHeight = `${Math.ceil(r.height)}px`;
-    if (
-      el.classList.contains('header-nav') ||
-      el.classList.contains('footer-brand') ||
-      el.classList.contains('footer-links') ||
-      el.classList.contains('footer-legal')
-    ) {
-      ph.style.width = `${Math.ceil(r.width)}px`;
-      ph.style.flex = '0 0 auto';
-    }
+    ph.style.width = `${Math.ceil(r.width)}px`;
+    ph.style.maxWidth = '100%';
+    ph.style.flex = '0 0 auto';
     if (el.classList.contains('is-cms-hidden')) {
       ph.style.display = 'none';
     }
@@ -1302,7 +1354,10 @@ export class SectionsController {
 
       const savedPos = positions[key];
       if (savedPos && !savedPos.inFlow && this.pageFreeLayer) {
-        if (btnEl.parentElement !== this.pageFreeLayer) {
+        if (!btnEl.classList.contains('is-freely-positioned')) {
+          this.ensureFlowPlaceholder(slotKey, btnEl, btnEl.getBoundingClientRect());
+        }
+        if (this.resolveFrame(btnEl) === this.pageCanvasWrap && btnEl.parentElement !== this.pageFreeLayer) {
           this.pageFreeLayer.appendChild(btnEl);
         }
         btnEl.classList.add('is-freely-positioned');
@@ -1340,7 +1395,10 @@ export class SectionsController {
 
       const savedPos = positions[key];
       if (savedPos && !savedPos.inFlow && this.pageFreeLayer) {
-        if (textEl.parentElement !== this.pageFreeLayer) {
+        if (!textEl.classList.contains('is-freely-positioned')) {
+          this.ensureFlowPlaceholder(slotKey, textEl, textEl.getBoundingClientRect());
+        }
+        if (this.resolveFrame(textEl) === this.pageCanvasWrap && textEl.parentElement !== this.pageFreeLayer) {
           this.pageFreeLayer.appendChild(textEl);
         }
         textEl.classList.add('is-freely-positioned', 'is-freely-positioned-text');
@@ -1375,7 +1433,10 @@ export class SectionsController {
 
       const savedPos = positions[key];
       if (savedPos && !savedPos.inFlow && this.pageFreeLayer) {
-        if (imgBox.parentElement !== this.pageFreeLayer) {
+        if (!imgBox.classList.contains('is-freely-positioned')) {
+          this.ensureFlowPlaceholder(slotKey, imgBox, imgBox.getBoundingClientRect());
+        }
+        if (this.resolveFrame(imgBox) === this.pageCanvasWrap && imgBox.parentElement !== this.pageFreeLayer) {
           this.pageFreeLayer.appendChild(imgBox);
         }
         imgBox.classList.add('is-freely-positioned', 'is-freely-positioned-media');
@@ -1525,6 +1586,21 @@ export class SectionsController {
     this.applyHiddenElements();
   }
 
+  resetAllPartPositions() {
+    if (!this.siteConfig) return;
+    this.siteConfig.partPositions = {};
+
+    this.originalSlots.forEach((orig, slotKey) => {
+      if (!slotKey.startsWith('part:')) return;
+      const key = slotKey.slice(5);
+      const el = document.querySelector(`[data-cms-part-key="${key}"]`);
+      if (el) this.restoreOriginalSlot(slotKey, el);
+    });
+
+    this.syncDefaultPartsUI();
+    this.applyHiddenElements();
+  }
+
   resetAllLayouts() {
     if (!this.siteConfig) return;
     this.siteConfig.hiddenElements = {};
@@ -1532,6 +1608,45 @@ export class SectionsController {
     this.resetAllTextPositions();
     this.resetAllImagePositions();
     this.resetAllBlockPositions();
+    this.resetAllPartPositions();
+  }
+
+  syncDefaultPartsUI() {
+    const positions = this.siteConfig?.partPositions || {};
+    document.querySelectorAll('[data-cms-part-key]').forEach((partEl) => {
+      const key = partEl.dataset.cmsPartKey;
+      if (!key) return;
+      const slotKey = `part:${key}`;
+      const savedPos = positions[key] || null;
+      const frame = this.resolveFrame(partEl);
+      if (frame !== this.pageCanvasWrap) frame.classList.add('cms-part-host');
+      this.rememberOriginalSlot(slotKey, partEl);
+
+      if (savedPos && !savedPos.inFlow) {
+        if (!partEl.classList.contains('is-freely-positioned')) {
+          this.ensureFlowPlaceholder(slotKey, partEl, partEl.getBoundingClientRect());
+        }
+        partEl.classList.add('is-freely-positioned');
+        this.applyElementSize(partEl, 'part', savedPos.widthPercent, savedPos.heightPx);
+        this.applyFreeCoordsStyle(partEl, savedPos.xPercent, savedPos.yPercent);
+      } else {
+        this.restoreOriginalSlot(slotKey, partEl);
+        this.applyElementSize(partEl, 'part', savedPos?.widthPercent, savedPos?.heightPx);
+      }
+
+      const slot = this.flowPlaceholders.get(slotKey) || partEl;
+      slot.style.order = Number.isFinite(savedPos?.order) ? String(savedPos.order) : '';
+
+      partEl.classList.toggle('is-draggable-cms', this.isAdminEditMode);
+      const badgeText =
+        savedPos && !savedPos.inFlow
+          ? `${Number(savedPos.xPercent).toFixed(1)}% · ${Number(savedPos.yPercent).toFixed(1)}%`
+          : 'Drag / resize element';
+      this.ensureCoordBadge(partEl, badgeText);
+      this.ensureResizeHandle(partEl, { kind: 'part', key });
+      this.attachUniversalDrag(partEl, { kind: 'part', key });
+    });
+    this.syncPageCanvasMinHeight();
   }
 
   renderAllCustomButtons() {
@@ -1686,6 +1801,7 @@ export class SectionsController {
 
     let dragging = false;
     let moved = false;
+    let frame = null;
     let startX = 0;
     let startY = 0;
     let startScrollTop = 0;
@@ -1693,8 +1809,6 @@ export class SectionsController {
     let initTop = 0;
     let lastValidLeft = 0;
     let lastValidTop = 0;
-    let grabRatioX = 0.5;
-    let grabRatioY = 0.5;
     let elWidth = 0;
     let elHeight = 0;
     let maxTravelX = 1;
@@ -1709,9 +1823,7 @@ export class SectionsController {
     el.addEventListener('pointerdown', (e) => {
       if (!this.isAdminEditMode || e.button !== 0) return;
       if (e.target?.closest?.('.cms-resize-handle')) return;
-      const closestDraggable = e.target?.closest?.(
-        '[data-cms-btn-key], [data-cms-text-key], [data-cms-img-key], [data-cms-block-key], .custom-cta-btn, .custom-text-block, .custom-image-block'
-      );
+      const closestDraggable = e.target?.closest?.(DRAGGABLE_SELECTOR);
       if (closestDraggable && closestDraggable !== el) return;
       if (!this.pageCanvasWrap || !this.pageFreeLayer) return;
       if (
@@ -1730,151 +1842,33 @@ export class SectionsController {
       startX = e.clientX;
       startY = e.clientY;
       startScrollTop = this.getScrollTop();
-
-      const pageRect = this.pageCanvasWrap.getBoundingClientRect();
-      const elRect = el.getBoundingClientRect();
-      initLeft = elRect.left - pageRect.left;
-      initTop = elRect.top - pageRect.top;
-      lastValidLeft = initLeft;
-      lastValidTop = initTop;
-      elWidth = Math.max(1, elRect.width);
-      elHeight = Math.max(1, elRect.height);
-      grabRatioX = clamp(0, 1, (e.clientX - elRect.left) / elWidth);
-      grabRatioY = clamp(0, 1, (e.clientY - elRect.top) / elHeight);
-      maxTravelX = Math.max(1, pageRect.width - elWidth);
-      maxTravelY = Math.max(1, pageRect.height - elHeight);
-
+      frame = this.resolveFrame(el);
       el.setPointerCapture?.(e.pointerId);
     });
 
     el.addEventListener('pointermove', (e) => {
       if (!dragging) return;
+      const isPageFrame = frame === this.pageCanvasWrap;
+      const scrollDelta = isPageFrame ? this.getScrollTop() - startScrollTop : 0;
       const dx = e.clientX - startX;
-      const dy = e.clientY - startY + (this.getScrollTop() - startScrollTop);
+      const dy = e.clientY - startY + scrollDelta;
 
       if (!moved && Math.hypot(dx, dy) > 4) {
         moved = true;
-
-        const oldWidth = elWidth;
-        const oldHeight = elHeight;
-
-        if (key && el.parentElement !== this.pageFreeLayer && this.pageFreeLayer) {
-          const prePageRect = this.pageCanvasWrap.getBoundingClientRect();
-          const preElRect = el.getBoundingClientRect();
-          const slotPrefix =
-            kind === 'image'
-              ? 'img:'
-              : kind === 'text'
-                ? 'text:'
-                : kind === 'block'
-                  ? 'block:'
-                  : 'btn:';
-          const slotKey = `${slotPrefix}${key}`;
-          this.rememberOriginalSlot(slotKey, el);
-
-          if (kind === 'block') {
-            this.ensureFlowPlaceholder(slotKey, el, preElRect);
-            const map = this.siteConfig?.blockPositions;
-            const existingWidth = map?.[key]?.widthPercent;
-            if (!existingWidth && prePageRect.width > 0 && preElRect.width > 0) {
-              const frozenWidthPct = clamp(
-                10,
-                100,
-                Math.round((preElRect.width / prePageRect.width) * 1000) / 10
-              );
-              el.style.width = `${frozenWidthPct}%`;
-              el.style.maxWidth = 'none';
-              if (this.siteConfig) {
-                if (!this.siteConfig.blockPositions) this.siteConfig.blockPositions = {};
-                if (!this.siteConfig.blockPositions[key]) {
-                  this.siteConfig.blockPositions[key] = {
-                    xPercent: 50,
-                    yPercent: 50,
-                    label: extractCleanText(el, key),
-                  };
-                }
-                this.siteConfig.blockPositions[key].widthPercent = frozenWidthPct;
-              }
-            }
-          } else if (kind === 'text' || kind === 'image') {
-            const mapName = kind === 'image' ? 'imagePositions' : 'textPositions';
-            const existingWidth = this.siteConfig?.[mapName]?.[key]?.widthPercent;
-            if (!existingWidth && prePageRect.width > 0 && preElRect.width > 0) {
-              const frozenWidthPct = clamp(
-                8,
-                96,
-                Math.round((preElRect.width / prePageRect.width) * 1000) / 10
-              );
-              el.style.width = `${frozenWidthPct}%`;
-              el.style.maxWidth = 'none';
-              if (el.id === 'hero-media-slot') {
-                el.style.flex = '0 0 auto';
-              }
-              if (this.siteConfig) {
-                if (!this.siteConfig[mapName]) this.siteConfig[mapName] = {};
-                if (!this.siteConfig[mapName][key]) {
-                  this.siteConfig[mapName][key] = {
-                    xPercent: 50,
-                    yPercent: 50,
-                    label: extractCleanText(el, key),
-                  };
-                }
-                this.siteConfig[mapName][key].widthPercent = frozenWidthPct;
-              }
-            }
-          }
-
-          this.pageFreeLayer.appendChild(el);
-          el.classList.add('is-freely-positioned');
-          if (kind === 'text') el.classList.add('is-freely-positioned-text');
-          else if (kind === 'image') el.classList.add('is-freely-positioned-media');
-          else if (kind === 'block') el.classList.add('is-freely-positioned-block');
-
-          // Re-measure after reparenting so width/height changes never cause a jump
-          const postPageRect = this.pageCanvasWrap.getBoundingClientRect();
-          const postElRect = el.getBoundingClientRect();
-          elWidth = Math.max(1, postElRect.width);
-          elHeight = Math.max(1, postElRect.height);
-          maxTravelX = Math.max(1, postPageRect.width - elWidth);
-          maxTravelY = Math.max(1, postPageRect.height - elHeight);
-
-          initLeft = clamp(
-            0,
-            maxTravelX,
-            initLeft + (oldWidth - elWidth) * grabRatioX
-          );
-          initTop = clamp(
-            0,
-            maxTravelY,
-            initTop + (oldHeight - elHeight) * grabRatioY
-          );
-          lastValidLeft = initLeft;
-          lastValidTop = initTop;
-
-          const initXPct = clamp(
-            0.5,
-            99.5,
-            Math.round((initLeft / maxTravelX) * 10000) / 100
-          );
-          const initYPct = clamp(
-            0.5,
-            99.5,
-            Math.round((initTop / maxTravelY) * 10000) / 100
-          );
-          this.applyFreeCoordsStyle(el, initXPct, initYPct);
-        } else {
-          // Ensure fresh metrics for already freely positioned elements
-          const curPageRect = this.pageCanvasWrap.getBoundingClientRect();
-          const curElRect = el.getBoundingClientRect();
-          elWidth = Math.max(1, curElRect.width);
-          elHeight = Math.max(1, curElRect.height);
-          maxTravelX = Math.max(1, curPageRect.width - elWidth);
-          maxTravelY = Math.max(1, curPageRect.height - elHeight);
-        }
+        this.promoteToFree(el, { kind, key });
+        const box = this.measureFreeBox(el, frame);
+        initLeft = box.left;
+        initTop = box.top;
+        lastValidLeft = initLeft;
+        lastValidTop = initTop;
+        elWidth = box.width;
+        elHeight = box.height;
+        maxTravelX = Math.max(1, box.frameWidth - elWidth);
+        maxTravelY = Math.max(1, box.frameHeight - elHeight);
 
         el.classList.add('is-dragging');
-        this.pageCanvasWrap?.classList.add('is-dragging-any');
-        snapTargets = this.snapEnabled ? this.collectSnapTargets(el) : null;
+        if (isPageFrame) this.pageCanvasWrap.classList.add('is-dragging-any');
+        snapTargets = this.snapEnabled && isPageFrame ? this.collectSnapTargets(el) : null;
         collisionObstacles = this.getCollisionObstacles(el, kind);
       }
       if (!moved) return;
@@ -1919,16 +1913,8 @@ export class SectionsController {
         e.clientY
       );
 
-      const xPct = clamp(
-        0.5,
-        99.5,
-        Math.round((finalLeft / maxTravelX) * 10000) / 100
-      );
-      const yPct = clamp(
-        0.5,
-        99.5,
-        Math.round((finalTop / maxTravelY) * 10000) / 100
-      );
+      const xPct = clamp(0.5, 99.5, Math.round((finalLeft / maxTravelX) * 10000) / 100);
+      const yPct = clamp(0.5, 99.5, Math.round((finalTop / maxTravelY) * 10000) / 100);
 
       this.applyFreeCoordsStyle(el, xPct, yPct);
 
@@ -1942,23 +1928,12 @@ export class SectionsController {
         customItem.yPercent = yPct;
         this.onElementMoved?.({ kind, customItem, xPercent: xPct, yPercent: yPct });
       } else if (key && this.siteConfig) {
-        const mapName =
-          kind === 'image'
-            ? 'imagePositions'
-            : kind === 'text'
-              ? 'textPositions'
-              : kind === 'block'
-                ? 'blockPositions'
-                : 'buttonPositions';
-        if (!this.siteConfig[mapName]) this.siteConfig[mapName] = {};
-        const prev = this.siteConfig[mapName][key] || {};
-        this.siteConfig[mapName][key] = {
-          ...prev,
+        this.persistPosition(kind, key, {
           xPercent: xPct,
           yPercent: yPct,
           inFlow: false,
           label: extractCleanText(el, key),
-        };
+        });
         this.onElementMoved?.({ kind, key, xPercent: xPct, yPercent: yPct });
       }
     });

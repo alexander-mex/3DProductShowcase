@@ -325,39 +325,39 @@
           <div class="order-layout">
             <!-- Left Summary Column -->
             <div class="order-summary-card reveal-item" data-cms-block-key="default:order-summary">
-              <div class="summary-head">
-                <div>
+              <div class="summary-head" data-cms-part-key="default:summary-head">
+                <div data-cms-part-key="default:summary-titles">
                   <span id="summary-kicker" class="summary-kicker">Selected Configuration</span>
                   <h3 id="summary-title" class="summary-title">Aether X1 Studio Reference</h3>
                 </div>
-                <span id="summary-sku" class="summary-sku">AX1-STUDIO</span>
+                <span id="summary-sku" class="summary-sku" data-cms-part-key="default:summary-sku">AX1-STUDIO</span>
               </div>
 
-              <div class="summary-finish-row">
+              <div class="summary-finish-row" data-cms-part-key="default:summary-finish">
                 <span id="summary-finish-dot" class="summary-finish-dot"></span>
                 <span id="summary-finish-name" class="summary-finish-name">Obsidian Matte</span>
               </div>
 
-              <div class="summary-breakdown">
-                <div class="breakdown-row">
+              <div class="summary-breakdown" data-cms-part-key="default:summary-breakdown">
+                <div class="breakdown-row" data-cms-part-key="default:summary-row-unit">
                   <span>Unit price</span>
                   <span id="summary-unit-price" class="tabular">$549</span>
                 </div>
-                <div class="breakdown-row">
+                <div class="breakdown-row" data-cms-part-key="default:summary-row-qty">
                   <span>Quantity</span>
                   <span id="summary-qty" class="tabular">1</span>
                 </div>
-                <div class="breakdown-row">
+                <div class="breakdown-row" data-cms-part-key="default:summary-row-shipping">
                   <span>Insured express shipping</span>
                   <span>Included</span>
                 </div>
-                <div class="breakdown-row is-total">
+                <div class="breakdown-row is-total" data-cms-part-key="default:summary-row-total">
                   <span>Estimated total</span>
                   <span id="summary-total-price" class="tabular">$549</span>
                 </div>
               </div>
 
-              <div class="included-box">
+              <div class="included-box" data-cms-part-key="default:summary-included">
                 <p class="included-label">In the box</p>
                 <ul id="included-items-list" class="included-list"></ul>
               </div>
@@ -366,13 +366,13 @@
             <!-- Right Form Column -->
             <div class="order-form-card reveal-item" data-cms-block-key="default:order-form">
               <form id="order-form" novalidate>
-                <div class="form-group">
+                <div class="form-group" data-cms-part-key="default:form-finish">
                   <label class="form-label">Color & Finish</label>
                   <div id="order-finish-picker" class="order-finish-picker" role="group" aria-label="Select finish"></div>
                 </div>
 
-                <div class="form-row-2">
-                  <div class="form-group">
+                <div class="form-row-2" data-cms-part-key="default:form-row">
+                  <div class="form-group" data-cms-part-key="default:form-qty">
                     <label for="order-qty-input" class="form-label">Quantity</label>
                     <div class="qty-stepper">
                       <button
@@ -403,7 +403,7 @@
                     </div>
                   </div>
 
-                  <div class="form-group">
+                  <div class="form-group" data-cms-part-key="default:form-name">
                     <label id="order-label-name" for="order-name" class="form-label">Full Name</label>
                     <input
                       id="order-name"
@@ -418,7 +418,7 @@
                   </div>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" data-cms-part-key="default:form-contact">
                   <label id="order-label-contact" for="order-contact" class="form-label">Contact (Email, Phone, or @handle)</label>
                   <input
                     id="order-contact"
@@ -432,7 +432,7 @@
                   <p id="order-contact-error" class="field-error" role="alert"></p>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" data-cms-part-key="default:form-notes">
                   <label id="order-label-notes" for="order-notes" class="form-label">Delivery or Studio Notes (Optional)</label>
                   <textarea
                     id="order-notes"
@@ -474,29 +474,29 @@
       <section id="contacts" class="section-block contacts-section">
         <div class="container">
           <div class="contacts-grid reveal-item" data-cms-block-key="default:contacts-grid">
-            <div class="contact-card" data-cms-block-key="default:contact-card-1">
-              <p class="contact-label">Direct Audio Concierge</p>
-              <a id="contact-email" href="mailto:concierge@aether-acoustics.example" class="contact-value-link">
+            <div class="contact-card" data-cms-part-key="default:contact-card-1">
+              <p class="contact-label" data-cms-part-key="default:contact-1-label">Direct Audio Concierge</p>
+              <a id="contact-email" href="mailto:concierge@aether-acoustics.example" class="contact-value-link" data-cms-part-key="default:contact-1-email">
                 concierge@aether-acoustics.example
               </a>
-              <a id="contact-phone" href="tel:+14158904420" class="contact-sub-link tabular">
+              <a id="contact-phone" href="tel:+14158904420" class="contact-sub-link tabular" data-cms-part-key="default:contact-1-phone">
                 +1 (415) 890-4420
               </a>
             </div>
 
-            <div class="contact-card" data-cms-block-key="default:contact-card-2">
-              <p class="contact-label">Listening Room & Lab</p>
-              <p id="contact-location" class="contact-value">
+            <div class="contact-card" data-cms-part-key="default:contact-card-2">
+              <p class="contact-label" data-cms-part-key="default:contact-2-label">Listening Room & Lab</p>
+              <p id="contact-location" class="contact-value" data-cms-part-key="default:contact-2-location">
                 742 Townsend St, Suite 310, San Francisco, CA
               </p>
-              <p id="contact-hours" class="contact-sub tabular">
+              <p id="contact-hours" class="contact-sub tabular" data-cms-part-key="default:contact-2-hours">
                 Mon–Sat · 10:00 – 19:00 PST
               </p>
             </div>
 
-            <div class="contact-card" data-cms-block-key="default:contact-card-3">
-              <p class="contact-label">Channels & Messengers</p>
-              <div id="contact-socials" class="contact-socials"></div>
+            <div class="contact-card" data-cms-part-key="default:contact-card-3">
+              <p class="contact-label" data-cms-part-key="default:contact-3-label">Channels & Messengers</p>
+              <div id="contact-socials" class="contact-socials" data-cms-part-key="default:contact-3-socials"></div>
             </div>
           </div>
         </div>
@@ -506,22 +506,22 @@
     <!-- Quiet Studio Footer -->
     <footer class="site-footer" data-cms-block-key="default:footer-block">
       <div class="container footer-inner">
-        <div class="footer-brand" data-cms-block-key="default:footer-brand-block">
-          <span id="footer-logo" class="footer-logo">Aether X1</span>
+        <div class="footer-brand" data-cms-part-key="default:footer-brand-block">
+          <span id="footer-logo" class="footer-logo" data-cms-part-key="default:footer-logo">Aether X1</span>
           <span id="footer-copy" class="footer-copy" data-cms-text-key="default:footer-copy">© 2026 Aether Acoustics. All rights reserved.</span>
         </div>
 
-        <nav class="footer-links" aria-label="Footer links" data-cms-block-key="default:footer-links-block">
-          <a href="#tour">3D Tour</a>
-          <a href="#features">Features</a>
-          <a href="#order">Order</a>
-          <a href="#contacts">Contacts</a>
+        <nav class="footer-links" aria-label="Footer links" data-cms-part-key="default:footer-links-block">
+          <a href="#tour" data-cms-part-key="default:footer-link-tour">3D Tour</a>
+          <a href="#features" data-cms-part-key="default:footer-link-features">Features</a>
+          <a href="#order" data-cms-part-key="default:footer-link-order">Order</a>
+          <a href="#contacts" data-cms-part-key="default:footer-link-contacts">Contacts</a>
         </nav>
 
-        <div class="footer-legal" data-cms-block-key="default:footer-legal-block">
-          <button type="button" class="legal-trigger" data-legal-key="warranty">Warranty</button>
-          <button type="button" class="legal-trigger" data-legal-key="shipping">Shipping</button>
-          <button type="button" class="legal-trigger" data-legal-key="privacy">Privacy</button>
+        <div class="footer-legal" data-cms-part-key="default:footer-legal-block">
+          <button type="button" class="legal-trigger" data-legal-key="warranty" data-cms-part-key="default:footer-legal-warranty">Warranty</button>
+          <button type="button" class="legal-trigger" data-legal-key="shipping" data-cms-part-key="default:footer-legal-shipping">Shipping</button>
+          <button type="button" class="legal-trigger" data-legal-key="privacy" data-cms-part-key="default:footer-legal-privacy">Privacy</button>
         </div>
       </div>
     </footer>

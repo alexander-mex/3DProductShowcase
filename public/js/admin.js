@@ -1999,6 +1999,76 @@ export class AdminBuilderController {
 
       host.appendChild(card);
     });
+
+    this.renderPartsEditor(host);
+  }
+
+  renderPartsEditor(host) {
+    const partMeta = [
+      { key: 'default:summary-head', label: 'Order Summary: Heading' },
+      { key: 'default:summary-titles', label: 'Order Summary: Titles' },
+      { key: 'default:summary-sku', label: 'Order Summary: SKU' },
+      { key: 'default:summary-finish', label: 'Order Summary: Finish' },
+      { key: 'default:summary-breakdown', label: 'Order Summary: Price Breakdown' },
+      { key: 'default:summary-row-unit', label: 'Order Summary: Unit Price Row' },
+      { key: 'default:summary-row-qty', label: 'Order Summary: Quantity Row' },
+      { key: 'default:summary-row-shipping', label: 'Order Summary: Shipping Row' },
+      { key: 'default:summary-row-total', label: 'Order Summary: Total Row' },
+      { key: 'default:summary-included', label: 'Order Summary: Included Box' },
+      { key: 'default:form-finish', label: 'Order Form: Color & Finish' },
+      { key: 'default:form-row', label: 'Order Form: Name and Contact Row' },
+      { key: 'default:form-qty', label: 'Order Form: Quantity' },
+      { key: 'default:form-name', label: 'Order Form: Name' },
+      { key: 'default:form-contact', label: 'Order Form: Contact' },
+      { key: 'default:form-notes', label: 'Order Form: Notes' },
+      { key: 'default:contact-card-1', label: 'Contact Card: Direct Audio Concierge' },
+      { key: 'default:contact-card-2', label: 'Contact Card: Listening Room & Lab' },
+      { key: 'default:contact-card-3', label: 'Contact Card: Channels & Messengers' },
+      { key: 'default:footer-logo', label: 'Footer: Logo' },
+      { key: 'default:footer-links-block', label: 'Footer: Links Group' },
+      { key: 'default:footer-link-tour', label: 'Footer Link: 3D Tour' },
+      { key: 'default:footer-link-features', label: 'Footer Link: Features' },
+      { key: 'default:footer-link-order', label: 'Footer Link: Order' },
+      { key: 'default:footer-link-contacts', label: 'Footer Link: Contacts' },
+      { key: 'default:footer-legal-block', label: 'Footer: Legal Group' },
+      { key: 'default:footer-legal-warranty', label: 'Footer Legal: Warranty' },
+      { key: 'default:footer-legal-shipping', label: 'Footer Legal: Shipping' },
+      { key: 'default:footer-legal-privacy', label: 'Footer Legal: Privacy' },
+    ];
+
+    const partPos = this.config.partPositions || {};
+    const hiddenMap = this.config.hiddenElements || {};
+
+    partMeta.forEach(({ key, label }) => {
+      const isHidden = Boolean(hiddenMap[key]);
+      const hasPos = Boolean(partPos[key]);
+      const card = document.createElement('div');
+      card.className = 'admin-item-card';
+      card.innerHTML = `
+        <div class="admin-item-head">
+          <span class="admin-item-title">${escapeHtml(label)}</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="admin-chip-btn" data-toggle-hide-part>${isHidden ? 'Restore' : 'Hide'}</button>
+            ${hasPos ? '<button type="button" class="admin-chip-btn" data-reset-part>Reset</button>' : ''}
+          </div>
+        </div>
+      `;
+
+      card.querySelector('[data-toggle-hide-part]')?.addEventListener('click', () => {
+        if (!this.config.hiddenElements) this.config.hiddenElements = {};
+        this.config.hiddenElements[key] = !this.config.hiddenElements[key];
+        this.persistAndSync();
+        this.renderBlocksEditor();
+      });
+
+      card.querySelector('[data-reset-part]')?.addEventListener('click', () => {
+        if (this.config.partPositions) delete this.config.partPositions[key];
+        this.persistAndSync();
+        this.renderBlocksEditor();
+      });
+
+      host.appendChild(card);
+    });
   }
 
   renderFeaturesEditor() {
