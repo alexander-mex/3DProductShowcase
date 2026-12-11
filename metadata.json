@@ -1,0 +1,6 @@
+{
+  "name": "Aether X1 — 3D Product Showcase",
+  "description": "Interactive 3D wireless flagship headphone showcase with orbital HUD hotspots, animated SVG pointer lines, and studio PBR lighting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

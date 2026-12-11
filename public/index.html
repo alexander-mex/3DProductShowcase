@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en" id="top">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aether X1 — Reference Wireless Headphones</title>
+    <meta
+      name="description"
+      content="Aether X1 flagship wireless studio headphones with 40 mm beryllium drivers, hybrid 8-mic ANC, 45-hour battery life, and interactive 3D inspection."
+    />
+    <meta property="og:title" content="Aether X1 — Reference Wireless Headphones" />
+    <meta
+      property="og:description"
+      content="Explore the Aether X1 in interactive 3D with exploded internal layers, acoustic specs, and direct studio reservation."
+    />
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles/main.css" />
+    <link rel="stylesheet" href="/styles/hud-3d.css" />
+    <link rel="stylesheet" href="/styles/admin.css" />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="workbench-shell" class="workbench-shell" data-dock="left">
+      <div id="site-viewport" class="site-viewport">
+        <div id="page-canvas-wrap" class="page-canvas-wrap">
+        <!-- Top Navigation Bar -->
+        <header id="site-header" class="site-header">
+          <div class="header-inner container">
+            <a href="#top" class="brand-logo">
+              <img id="brand-logo-img" class="brand-logo-img" data-cms-img-key="default:brand-logo" alt="Brand logo" hidden referrerpolicy="no-referrer" />
+              <span id="brand-logo-text">Aether X1</span>
+            </a>
+
+        <nav class="header-nav" aria-label="Primary navigation" data-cms-block-key="default:header-nav">
+          <a href="#tour" class="nav-link">3D Tour</a>
+          <a href="#features" class="nav-link">Features</a>
+          <a href="#order" class="nav-link">Order</a>
+          <a href="#contacts" class="nav-link">Contacts</a>
+        </nav>
+
+        <div class="header-actions">
+          <a id="header-cta-link" href="#order" class="header-cta" data-cms-btn-key="default:header-cta">Reserve Now</a>
+          <button
+            id="mobile-menu-toggle"
+            type="button"
+            class="mobile-menu-btn"
+            aria-expanded="false"
+            aria-controls="mobile-nav-drawer"
+            aria-label="Toggle navigation menu"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16" />
+              <path d="M4 12h16" />
+              <path d="M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation">
+        <a href="#tour" class="mobile-nav-link">3D Tour</a>
+        <a href="#features" class="mobile-nav-link">Features</a>
+        <a href="#order" class="mobile-nav-link">Order</a>
+        <a href="#contacts" class="mobile-nav-link">Contacts</a>
+        <a href="#order" class="mobile-nav-cta">Reserve Aether X1</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Borderless Editorial Intro Band -->
+      <section id="hero-section" class="hero-intro-band">
+        <div class="container hero-intro-layout">
+          <div class="hero-copy">
+            <p id="hero-kicker" class="hero-kicker" data-cms-text-key="default:hero-kicker">
+              Studio Reference Wireless · 40 mm Beryllium · $549
+            </p>
+            <h1 id="hero-title" class="hero-title" data-cms-text-key="default:hero-title">Studio reference precision, untethered.</h1>
+            <p id="hero-subtitle" class="hero-subtitle" data-cms-text-key="default:hero-subtitle">
+              Machined from anodized titanium and acoustic polymers with hybrid 8-microphone noise cancellation, lossless USB-C audio, and 45-hour battery endurance.
+            </p>
+            <div class="hero-cta-row">
+              <a id="hero-primary-btn" href="#order" class="btn-primary" data-cms-btn-key="default:hero-primary">Reserve Aether X1 — $549</a>
+              <button id="hero-inspect-btn" type="button" class="btn-secondary" data-cms-btn-key="default:hero-inspect">
+                Inspect 40 mm Driver
+              </button>
+            </div>
+          </div>
+          <div id="hero-media-slot" class="hero-media-slot" data-cms-img-key="default:hero-media" hidden>
+            <img id="hero-media-img" alt="Product preview" referrerpolicy="no-referrer" />
+          </div>
+        </div>
+        <div id="custom-buttons-hero" class="custom-cta-layer" hidden></div>
+      </section>
+
+      <!-- Sticky Full-Bleed 3D Stage + Features Curtain Track -->
+      <div id="tour" class="stage-curtain-track">
+        <section id="tour-stage" class="hero-stage-section">
+          <div class="parallax-backdrop" aria-hidden="true">
+            <div class="parallax-glow" data-parallax-depth="1.0" data-parallax-scroll="56"></div>
+            <div class="parallax-grid" data-parallax-depth="0.58" data-parallax-scroll="30"></div>
+          </div>
+
+          <div id="stage-parallax-shell" class="stage-parallax-shell">
+            <!-- Full-Bleed 3D Product Showcase Stage -->
+            <div id="stage-container" class="stage-container">
+              <div
+                id="canvas-mount"
+                class="canvas-mount"
+                aria-label="Aether X1 interactive 3D studio stage"
+              ></div>
+
+              <div
+                class="stage-ambient-glow"
+                data-parallax-depth="0.95"
+                data-parallax-scroll="28"
+                aria-hidden="true"
+              ></div>
+
+              <svg id="hud-overlay" class="hud-overlay" aria-hidden="true"></svg>
+
+              <!-- Stage Control Toolbar -->
+              <div class="stage-toolbar">
+                <div
+                  id="finish-selector"
+                  class="finish-selector"
+                  role="group"
+                  aria-label="Finish"
+                ></div>
+
+                <button
+                  id="explode-view-btn"
+                  type="button"
+                  class="hud-action-btn"
+                  aria-pressed="false"
+                  title="Toggle Exploded View"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v4" />
+                    <path d="M12 17v4" />
+                    <path d="M3 12h4" />
+                    <path d="M17 12h4" />
+                    <rect x="8.5" y="8.5" width="7" height="7" rx="1.5" />
+                  </svg>
+                  <span class="btn-label">Explode View</span>
+                </button>
+
+                <div class="zoom-stepper" role="group" aria-label="Camera zoom">
+                  <button
+                    id="zoom-out-btn"
+                    type="button"
+                    class="hud-icon-btn"
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                    </svg>
+                  </button>
+                  <button
+                    id="zoom-in-btn"
+                    type="button"
+                    class="hud-icon-btn"
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                      <path d="M12 5v14" />
+                    </svg>
+                  </button>
+                </div>
+
+                <button
+                  id="auto-rotate-btn"
+                  type="button"
+                  class="hud-action-btn"
+                  aria-pressed="false"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a8 8 0 0 0 .1-6" />
+                    <path d="M4.6 9a8 8 0 0 0-.1 6" />
+                    <path d="M12 2a10 10 0 0 1 7.07 2.93" />
+                    <path d="M12 22a10 10 0 0 1-7.07-2.93" />
+                  </svg>
+                  <span class="btn-label">Auto-Orbit</span>
+                </button>
+
+                <button id="reset-view-btn" type="button" class="hud-action-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                  <span class="btn-label">Reset View</span>
+                </button>
+              </div>
+
+              <!-- Orbital Interactive Hotspot Buttons -->
+              <nav
+                id="hotspot-layer"
+                class="hotspot-layer"
+                aria-label="Headphone engineering zones"
+              ></nav>
+
+              <!-- Glassmorphic Feature Inspection Card -->
+              <aside
+                id="info-card"
+                class="info-card"
+                aria-live="polite"
+                aria-hidden="true"
+              >
+                <div class="info-card-header">
+                  <div class="info-card-meta">
+                    <span id="card-index" class="card-index">01</span>
+                    <span class="meta-sep" aria-hidden="true">·</span>
+                    <span id="card-spec" class="card-spec">40 mm Beryllium</span>
+                  </div>
+                  <button
+                    id="card-close-btn"
+                    type="button"
+                    class="icon-btn"
+                    aria-label="Close details"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                <h2 id="card-title" class="card-title">Acoustic Driver</h2>
+                <p id="card-desc" class="card-desc"></p>
+
+                <div class="info-card-footer">
+                  <div class="card-stepper">
+                    <button
+                      id="card-prev-btn"
+                      type="button"
+                      class="icon-btn"
+                      aria-label="Previous feature"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m15 18-6-6 6-6" />
+                      </svg>
+                    </button>
+                    <button
+                      id="card-next-btn"
+                      type="button"
+                      class="icon-btn"
+                      aria-label="Next feature"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <button id="card-reset-btn" type="button" class="primary-reset-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                      <path d="M3 3v5h5" />
+                    </svg>
+                    <span id="card-reset-label">Reset View</span>
+                  </button>
+                </div>
+              </aside>
+
+              <p id="interaction-hint" class="interaction-hint">
+                Drag to orbit · Pinch or +/- to zoom · Select a node to inspect
+              </p>
+
+              <section id="webgl-fallback" class="webgl-fallback" hidden>
+                <div class="fallback-panel">
+                  <h2 id="fallback-title">3D Viewport Unavailable</h2>
+                  <p id="fallback-body"></p>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- Detailed Product Description & Engineering Features (Slides Over Sticky 3D Stage) -->
+        <section id="features" class="section-block features-section">
+          <div id="features-transition-inner" class="container features-transition-inner">
+            <div class="section-header reveal-item">
+              <p id="features-kicker" class="section-kicker" data-cms-text-key="default:features-kicker">Architecture &amp; Performance</p>
+              <h2 id="features-title" class="section-title" data-cms-text-key="default:features-title">Engineered from the diaphragm outward.</h2>
+              <p id="features-lead" class="section-lead" data-cms-text-key="default:features-lead">
+                Every structural layer in the Aether X1 serves an acoustic purpose—combining studio-monitor neutrality with wireless freedom.
+              </p>
+            </div>
+
+            <div id="features-grid" class="features-grid" data-cms-block-key="default:features-grid"></div>
+          </div>
+          <div id="custom-buttons-features" class="custom-cta-layer" hidden></div>
+        </section>
+      </div>
+
+      <!-- Order & Reservation Section -->
+      <section id="order" class="section-block order-section">
+        <div class="container">
+          <div class="section-header reveal-item">
+            <p id="order-kicker" class="section-kicker" data-cms-text-key="default:order-kicker">Direct Studio Allocation</p>
+            <h2 id="order-title" class="section-title" data-cms-text-key="default:order-title">Reserve your Aether X1.</h2>
+            <p id="order-lead" class="section-lead" data-cms-text-key="default:order-lead">
+              Select your anodized finish and quantity below. Priority serial batches ship insured within two business days.
+            </p>
+          </div>
+
+          <div class="order-layout">
+            <!-- Left Summary Column -->
+            <div class="order-summary-card reveal-item" data-cms-block-key="default:order-summary">
+              <div class="summary-head">
+                <div>
+                  <span id="summary-kicker" class="summary-kicker">Selected Configuration</span>
+                  <h3 id="summary-title" class="summary-title">Aether X1 Studio Reference</h3>
+                </div>
+                <span id="summary-sku" class="summary-sku">AX1-STUDIO</span>
+              </div>
+
+              <div class="summary-finish-row">
+                <span id="summary-finish-dot" class="summary-finish-dot"></span>
+                <span id="summary-finish-name" class="summary-finish-name">Obsidian Matte</span>
+              </div>
+
+              <div class="summary-breakdown">
+                <div class="breakdown-row">
+                  <span>Unit price</span>
+                  <span id="summary-unit-price" class="tabular">$549</span>
+                </div>
+                <div class="breakdown-row">
+                  <span>Quantity</span>
+                  <span id="summary-qty" class="tabular">1</span>
+                </div>
+                <div class="breakdown-row">
+                  <span>Insured express shipping</span>
+                  <span>Included</span>
+                </div>
+                <div class="breakdown-row is-total">
+                  <span>Estimated total</span>
+                  <span id="summary-total-price" class="tabular">$549</span>
+                </div>
+              </div>
+
+              <div class="included-box">
+                <p class="included-label">In the box</p>
+                <ul id="included-items-list" class="included-list"></ul>
+              </div>
+            </div>
+
+            <!-- Right Form Column -->
+            <div class="order-form-card reveal-item" data-cms-block-key="default:order-form">
+              <form id="order-form" novalidate>
+                <div class="form-group">
+                  <label class="form-label">Color & Finish</label>
+                  <div id="order-finish-picker" class="order-finish-picker" role="group" aria-label="Select finish"></div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="order-qty-input" class="form-label">Quantity</label>
+                    <div class="qty-stepper">
+                      <button
+                        id="order-qty-dec"
+                        type="button"
+                        class="qty-btn"
+                        aria-label="Decrease quantity"
+                      >
+                        −
+                      </button>
+                      <input
+                        id="order-qty-input"
+                        name="quantity"
+                        type="number"
+                        min="1"
+                        max="10"
+                        value="1"
+                        class="qty-input tabular"
+                      />
+                      <button
+                        id="order-qty-inc"
+                        type="button"
+                        class="qty-btn"
+                        aria-label="Increase quantity"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label id="order-label-name" for="order-name" class="form-label">Full Name</label>
+                    <input
+                      id="order-name"
+                      name="name"
+                      type="text"
+                      autocomplete="name"
+                      placeholder="Alex Mercer"
+                      required
+                      class="form-input"
+                    />
+                    <p id="order-name-error" class="field-error" role="alert"></p>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label id="order-label-contact" for="order-contact" class="form-label">Contact (Email, Phone, or @handle)</label>
+                  <input
+                    id="order-contact"
+                    name="contact"
+                    type="text"
+                    autocomplete="email"
+                    placeholder="you@studio.com or +1 415 555 0199"
+                    required
+                    class="form-input"
+                  />
+                  <p id="order-contact-error" class="field-error" role="alert"></p>
+                </div>
+
+                <div class="form-group">
+                  <label id="order-label-notes" for="order-notes" class="form-label">Delivery or Studio Notes (Optional)</label>
+                  <textarea
+                    id="order-notes"
+                    name="notes"
+                    rows="3"
+                    placeholder="Preferred delivery window, studio engraving, or cable length request"
+                    class="form-textarea"
+                  ></textarea>
+                </div>
+
+                <button id="order-submit-btn" form="order-form" type="submit" class="btn-primary btn-submit" data-cms-btn-key="default:order-submit">
+                  Confirm Reservation
+                </button>
+              </form>
+
+              <div id="order-confirmation" class="order-confirmation" hidden>
+                <div class="confirm-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </div>
+                <p class="confirm-kicker">Reservation Recorded</p>
+                <h3 class="confirm-title">
+                  Reference <span id="confirm-ref" class="tabular">AX1-1024</span>
+                </h3>
+                <p id="confirm-summary" class="confirm-summary"></p>
+                <p id="confirm-recipient" class="confirm-recipient"></p>
+                <button id="order-another-btn" type="button" class="btn-secondary" data-cms-btn-key="default:order-another">
+                  Edit or Place Another Order
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="custom-buttons-order" class="custom-cta-layer" hidden></div>
+      </section>
+
+      <!-- Contacts Section -->
+      <section id="contacts" class="section-block contacts-section">
+        <div class="container">
+          <div class="contacts-grid reveal-item" data-cms-block-key="default:contacts-grid">
+            <div class="contact-card" data-cms-block-key="default:contact-card-1">
+              <p class="contact-label">Direct Audio Concierge</p>
+              <a id="contact-email" href="mailto:concierge@aether-acoustics.example" class="contact-value-link">
+                concierge@aether-acoustics.example
+              </a>
+              <a id="contact-phone" href="tel:+14158904420" class="contact-sub-link tabular">
+                +1 (415) 890-4420
+              </a>
+            </div>
+
+            <div class="contact-card" data-cms-block-key="default:contact-card-2">
+              <p class="contact-label">Listening Room & Lab</p>
+              <p id="contact-location" class="contact-value">
+                742 Townsend St, Suite 310, San Francisco, CA
+              </p>
+              <p id="contact-hours" class="contact-sub tabular">
+                Mon–Sat · 10:00 – 19:00 PST
+              </p>
+            </div>
+
+            <div class="contact-card" data-cms-block-key="default:contact-card-3">
+              <p class="contact-label">Channels & Messengers</p>
+              <div id="contact-socials" class="contact-socials"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Quiet Studio Footer -->
+    <footer class="site-footer" data-cms-block-key="default:footer-block">
+      <div class="container footer-inner">
+        <div class="footer-brand" data-cms-block-key="default:footer-brand-block">
+          <span id="footer-logo" class="footer-logo">Aether X1</span>
+          <span id="footer-copy" class="footer-copy" data-cms-text-key="default:footer-copy">© 2026 Aether Acoustics. All rights reserved.</span>
+        </div>
+
+        <nav class="footer-links" aria-label="Footer links" data-cms-block-key="default:footer-links-block">
+          <a href="#tour">3D Tour</a>
+          <a href="#features">Features</a>
+          <a href="#order">Order</a>
+          <a href="#contacts">Contacts</a>
+        </nav>
+
+        <div class="footer-legal" data-cms-block-key="default:footer-legal-block">
+          <button type="button" class="legal-trigger" data-legal-key="warranty">Warranty</button>
+          <button type="button" class="legal-trigger" data-legal-key="shipping">Shipping</button>
+          <button type="button" class="legal-trigger" data-legal-key="privacy">Privacy</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Legal & Info Dialog -->
+    <dialog id="legal-modal" class="legal-modal" aria-labelledby="legal-modal-title">
+      <div class="legal-modal-inner">
+        <div class="legal-modal-head">
+          <h3 id="legal-modal-title">Information</h3>
+          <button id="legal-modal-close" type="button" class="icon-btn" aria-label="Close modal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <p id="legal-modal-body" class="legal-modal-body"></p>
+      </div>
+    </dialog>
+        <div id="cms-grid-overlay" class="cms-grid-overlay" aria-hidden="true"></div>
+        <div id="cms-smart-guides" class="cms-smart-guides" aria-hidden="true"></div>
+        <div id="page-free-layer" class="page-free-layer" aria-label="Freely positioned elements"></div>
+        </div><!-- /#page-canvas-wrap -->
+      </div><!-- /#site-viewport -->
+
+      <!-- Resizable Split-Screen Handle -->
+      <div
+        id="admin-splitter"
+        class="admin-splitter"
+        hidden
+        role="separator"
+        aria-label="Resize site builder panel"
+      ></div>
+
+      <!-- Dockable Split-Screen Admin CMS Drawer -->
+      <aside id="admin-drawer" class="admin-drawer" hidden aria-label="Site Builder Drawer">
+        <div class="admin-drawer-topbar">
+          <div class="admin-drawer-title-group">
+            <span class="admin-badge">CMS</span>
+            <strong class="admin-drawer-title">Site Builder</strong>
+          </div>
+
+          <div class="admin-dock-switcher" role="group" aria-label="Dock position">
+            <button type="button" class="admin-dock-btn" data-dock-pos="left" title="Dock Left">Left</button>
+            <button type="button" class="admin-dock-btn" data-dock-pos="right" title="Dock Right">Right</button>
+            <button type="button" class="admin-dock-btn" data-dock-pos="bottom" title="Dock Bottom">Bottom</button>
+            <button type="button" class="admin-dock-btn" data-dock-pos="top" title="Dock Top">Top</button>
+          </div>
+
+          <div class="admin-topbar-actions">
+            <button id="admin-collapse-btn" type="button" class="admin-chip-btn">Hide</button>
+            <button id="admin-preview-btn" type="button" class="admin-chip-btn is-accent">Preview</button>
+            <button id="admin-logout-btn" type="button" class="admin-chip-btn is-danger">Logout</button>
+          </div>
+        </div>
+
+        <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button type="button" class="admin-tab-btn is-active" data-admin-tab="content" role="tab" aria-selected="true">Content</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="theme" role="tab" aria-selected="false">Theme</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="seo" role="tab" aria-selected="false">SEO</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="studio" role="tab" aria-selected="false">3D Studio</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="orders" role="tab" aria-selected="false">Orders</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="settings" role="tab" aria-selected="false">Settings</button>
+        </nav>
+
+        <!-- Global Builder Save / Download / Default / Grid Action Bar -->
+        <div class="admin-action-bar">
+          <div class="admin-action-buttons">
+            <button id="admin-grid-toggle" type="button" class="admin-chip-btn is-accent" aria-pressed="true" title="Toggle Alignment Grid & Smart Snap Guides">
+              Grid &amp; Snap
+            </button>
+            <button id="admin-save-btn" type="button" class="admin-chip-btn is-accent" title="Save current site configuration to browser storage">
+              Save
+            </button>
+            <button id="admin-download-btn" type="button" class="admin-chip-btn" title="Download full site configuration as .json">
+              Download
+            </button>
+            <button id="admin-save-template-btn" type="button" class="admin-chip-btn" title="Save current settings as the new default template">
+              Save as Template
+            </button>
+            <button id="admin-default-btn" type="button" class="admin-chip-btn is-danger" title="Reset entire site back to default template">
+              Default
+            </button>
+          </div>
+          <p id="admin-action-status" class="admin-action-status" aria-live="polite"></p>
+          <div id="admin-reset-notice" class="admin-reset-notice" hidden>
+            <p>
+              <strong>Reset to Default?</strong> Everything will revert to the default template and all custom additions, text/image edits, and positions will be reset.
+            </p>
+            <div class="admin-reset-notice-actions">
+              <button id="admin-reset-confirm" type="button" class="admin-chip-btn is-danger">Confirm Reset</button>
+              <button id="admin-reset-cancel" type="button" class="admin-chip-btn">Cancel</button>
+            </div>
+          </div>
+          <div id="admin-template-notice" class="admin-reset-notice" hidden>
+            <p>
+              <strong>Save as Template?</strong> This will overwrite the Default template configuration with your current site settings and cannot be undone. We recommend saving current settings to a JSON file first.
+            </p>
+            <div class="admin-reset-notice-actions">
+              <button id="admin-template-confirm" type="button" class="admin-chip-btn is-accent">Confirm Save Template</button>
+              <button id="admin-template-cancel" type="button" class="admin-chip-btn">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="admin-drawer-body" class="admin-drawer-body"></div>
+      </aside>
+    </div><!-- /#workbench-shell -->
+
+    <!-- Admin Login Modal (/admin or #admin) -->
+    <div id="admin-login-backdrop" class="admin-login-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="admin-login-title">
+      <div class="admin-login-card">
+        <div class="admin-login-head">
+          <div>
+            <p class="admin-kicker">Site Builder Access</p>
+            <h2 id="admin-login-title" class="admin-login-title">Admin Studio Sign In</h2>
+          </div>
+          <button id="admin-login-close" type="button" class="icon-btn" aria-label="Close admin login">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <form id="admin-login-form" class="admin-field" novalidate>
+          <div class="admin-field">
+            <label class="admin-label" for="admin-username-input">Username</label>
+            <input id="admin-username-input" type="text" autocomplete="username" placeholder="admin" class="admin-input" required />
+          </div>
+          <div class="admin-field">
+            <label class="admin-label" for="admin-password-input">Password</label>
+            <input id="admin-password-input" type="password" autocomplete="current-password" placeholder="••••••••" class="admin-input" required />
+          </div>
+          <p id="admin-login-error" class="admin-login-error" role="alert"></p>
+          <button type="submit" class="btn-primary admin-login-submit">Sign In to Builder</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Raycaster Hotspot Placement Banner -->
+    <div id="admin-placement-banner" class="admin-placement-banner" hidden>
+      <span>Click anywhere on the 3D model to place a new hotspot</span>
+      <button id="admin-placement-cancel" type="button" class="admin-chip-btn">Cancel</button>
+    </div>
+
+    <!-- Unlosable Floating Restore Button (visible whenever panel is hidden/collapsed or in Preview Mode) -->
+    <button id="admin-restore-btn" type="button" class="admin-restore-btn" hidden>
+      <span aria-hidden="true">⚙</span>
+      <span id="admin-restore-label">Open Builder</span>
+    </button>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

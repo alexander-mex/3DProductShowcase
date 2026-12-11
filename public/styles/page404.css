@@ -1,0 +1,149 @@
+:root {
+  --bg-start: #080a0f;
+  --bg-mid: #0d1219;
+  --bg-end: #131a24;
+  --text-primary: #f2f5fa;
+  --text-secondary: #a2adbf;
+  --text-muted: #6e7b8f;
+  --accent: #7ec3ff;
+  --accent-soft: rgba(126, 195, 255, 0.14);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background-color: var(--bg-start);
+  background-image: linear-gradient(
+    180deg,
+    var(--bg-start) 0%,
+    var(--bg-mid) 52%,
+    var(--bg-end) 100%
+  );
+  -webkit-font-smoothing: antialiased;
+}
+
+.page404-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.page404-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+.page404-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.page404-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(126, 195, 255, 0.12) 0%,
+    rgba(22, 34, 52, 0.08) 38%,
+    transparent 70%
+  );
+}
+
+.page404-content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+  max-width: 520px;
+  margin-top: min(28vh, 210px);
+  pointer-events: none;
+}
+
+.page404-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.page404-title {
+  font-size: clamp(1.45rem, 3vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+
+.page404-desc {
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.page404-home-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #070a0f;
+  background: var(--accent);
+  transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.page404-home-btn:hover {
+  transform: translateY(-2px);
+  opacity: 0.94;
+}
+
+.page404-fallback {
+  position: fixed;
+  top: 26%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: clamp(4.5rem, 16vw, 8.5rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(242, 245, 250, 0.14);
+  user-select: none;
+  pointer-events: none;
+}

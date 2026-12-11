@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 — Signal Not Found | Aether X1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles/page404.css" />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="page404-shell">
+      <div class="page404-glow" aria-hidden="true"></div>
+      <div id="page404-canvas" class="page404-canvas" aria-hidden="true"></div>
+      <div id="page404-fallback" class="page404-fallback" hidden>404</div>
+
+      <section class="page404-content" aria-labelledby="page404-heading">
+        <p class="page404-kicker">Error 404 · Route Offline</p>
+        <h1 id="page404-heading" class="page404-title">This frequency is out of range.</h1>
+        <p class="page404-desc">
+          The page or studio route you requested could not be located. Move your cursor to explore the signal sculpture or return to the showcase.
+        </p>
+        <a href="/" target="_top" class="page404-home-btn">Back to Home</a>
+      </section>
+    </main>
+
+    <script type="module" src="/js/page404.js"></script>
+  </body>
+</html>
